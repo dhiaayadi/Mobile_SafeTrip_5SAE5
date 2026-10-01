@@ -1,7 +1,7 @@
 {
-  "name": "safetrip-login",
+  "name": "safetrip-backend",
   "version": "1.0.0",
-  "description": "SafeTrip - Complete Login System with Backend",
+  "description": "SafeTrip - Backend API Server",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
