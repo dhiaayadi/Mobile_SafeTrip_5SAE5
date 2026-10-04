@@ -6,6 +6,11 @@ import 'screens/login_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/forgot_password_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/activities_screen.dart';
+import 'screens/recommendations_screen.dart';
+import 'screens/travel_journals_screen.dart';
+import 'screens/favorites_screen.dart';
+import 'screens/preferences_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +74,11 @@ class SafeTripApp extends StatelessWidget {
         '/signup': (context) => const SignupScreen(),
         '/forgot-password': (context) => const ForgotPasswordScreen(),
         '/dashboard': (context) => const DashboardScreen(),
+        '/activities': (context) => const ActivitiesScreen(),
+        '/recommendations': (context) => const RecommendationsScreen(),
+        '/journals': (context) => const TravelJournalsScreen(),
+        '/favorites': (context) => const FavoritesScreen(),
+        '/preferences': (context) => const PreferencesScreen(),
       },
       debugShowCheckedModeBanner: false,
     );

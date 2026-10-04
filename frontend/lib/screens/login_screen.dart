@@ -11,12 +11,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
 
   Future<void> _login() async {
+    if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
     try {
       final result = await ApiService.login(
@@ -77,7 +79,13 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Icon(success ? Icons.check_circle : Icons.error, color: Colors.white),
             const SizedBox(width: 10),
-            Text(message),
+            Expanded(
+              child: Text(
+                message,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
         backgroundColor: success ? Colors.green.shade600 : Colors.red.shade600,
@@ -98,20 +106,23 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const SizedBox(height: 20),
               // Header Logo
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  SafeTripLogo(size: 40),
-                  SizedBox(width: 12),
-                  Text(
-                    'SafeTrip',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1a2a5e),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: const [
+                    SafeTripLogo(size: 40),
+                    SizedBox(width: 12),
+                    Text(
+                      'SafeTrip',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1a2a5e),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 40),
               
@@ -129,7 +140,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-                child: Column(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
@@ -143,17 +156,27 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 32),
                     
-                    TextField(
+                    TextFormField(
                       controller: _emailController,
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                       keyboardType: TextInputType.emailAddress,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Email is required';
+                        }
+                        final emailRegex = RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,}$');
+                        if (!emailRegex.hasMatch(value.trim())) {
+                          return 'Please enter a valid email';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 20),
                     
-                    TextField(
+                    TextFormField(
                       controller: _passwordController,
                       decoration: InputDecoration(
                         labelText: 'Password',
@@ -164,6 +187,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       obscureText: _obscurePassword,
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Password is required';
+                        }
+                        if (value.length < 6) {
+                          return 'Password must be at least 6 characters';
+                        }
+                        return null;
+                      },
                     ),
                     
                     Align(
@@ -214,30 +246,37 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
                     
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _socialButton(Icons.g_mobiledata, const Color(0xFF4285F4), () => _socialLogin('google'), isGoogle: true),
-                        const SizedBox(width: 16),
-                        _socialButton(Icons.apple, Colors.black, () => _socialLogin('apple')),
-                        const SizedBox(width: 16),
-                        _socialButton(Icons.facebook, const Color(0xFF1877F2), () => _socialLogin('facebook')),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _socialButton(Icons.g_mobiledata, const Color(0xFF4285F4), () => _socialLogin('google'), isGoogle: true),
+                          const SizedBox(width: 16),
+                          _socialButton(Icons.apple, Colors.black, () => _socialLogin('apple')),
+                          const SizedBox(width: 16),
+                          _socialButton(Icons.facebook, const Color(0xFF1877F2), () => _socialLogin('facebook')),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 32),
                     
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text("Don't have an account?", style: TextStyle(color: Colors.grey)),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pushNamed('/signup'),
-                          style: TextButton.styleFrom(foregroundColor: const Color(0xFF22d3ee)),
-                          child: const Text('Sign Up', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text("Don't have an account?", style: TextStyle(color: Colors.grey)),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pushNamed('/signup'),
+                            style: TextButton.styleFrom(foregroundColor: const Color(0xFF22d3ee)),
+                            child: const Text('Sign Up', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
+                ),
                 ),
               ),
             ],

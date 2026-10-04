@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import '../api_service.dart';
+import 'activities_screen.dart';
+import 'recommendations_screen.dart';
+import 'travel_journals_screen.dart';
+import 'favorites_screen.dart';
+import 'preferences_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -49,48 +54,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     final pages = [
-      _buildHomeTab(),
+      const ActivitiesScreen(),
+      const RecommendationsScreen(),
+      const TravelJournalsScreen(),
+      const FavoritesScreen(),
       _buildProfileTab(),
     ];
 
+    const primaryColor = Color(0xFF1a2a5e);
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_currentIndex == 0 ? 'Dashboard' : 'Profile'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: _logout,
-          ),
-        ],
-      ),
+      appBar: _currentIndex == 4
+          ? AppBar(
+              title: const Text('My Profile', style: TextStyle(fontWeight: FontWeight.bold)),
+              backgroundColor: Colors.white,
+              foregroundColor: primaryColor,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  tooltip: 'Logout',
+                  icon: const Icon(Icons.logout),
+                  onPressed: _logout,
+                ),
+              ],
+            )
+          : null,
       body: pages[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: primaryColor,
+        unselectedItemColor: Colors.grey.shade500,
+        selectedFontSize: 12,
+        unselectedFontSize: 11,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'Explore'),
+          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: 'For You'),
+          BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Journals'),
+          BottomNavigationBarItem(icon: Icon(Icons.favorite), label: 'Favorites'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHomeTab() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.check_circle_outline, size: 80, color: Colors.green),
-          const SizedBox(height: 24),
-          Text(
-            'Welcome, ${_user?['fullName'] ?? 'User'}!',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'You have successfully logged in.',
-            style: TextStyle(color: Colors.grey),
-          ),
         ],
       ),
     );
@@ -107,9 +110,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
             backgroundColor: Colors.blue.shade100,
             child: Text(
               (_user?['fullName'] ?? 'U')[0].toUpperCase(),
-              style: const TextStyle(fontSize: 40, color: Colors.blue),
+              style: const TextStyle(fontSize: 40, color: Color(0xFF1a2a5e), fontWeight: FontWeight.bold),
             ),
           ),
+          const SizedBox(height: 12),
+          Text(
+            _user?['fullName'] ?? 'User',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          Text(
+            _user?['email'] ?? '',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+          ),
+          const SizedBox(height: 24),
+
+          // Travel Preferences Card Shortcut
+          Card(
+            elevation: 1,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            child: ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1a2a5e).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.tune, color: Color(0xFF1a2a5e)),
+              ),
+              title: const Text('Travel Preferences', style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: const Text('Travel style, budget, climate, dietary & interests'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PreferencesScreen()),
+                );
+              },
+            ),
+          ),
+
           const SizedBox(height: 24),
           _ProfileForm(user: _user, onUpdated: _loadUser),
           const Divider(height: 48),

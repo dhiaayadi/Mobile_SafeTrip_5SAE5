@@ -13,7 +13,7 @@ class AuthService {
     if (kIsWeb) {
       return 'http://localhost:3000/api/auth';
     }
-    return 'http://10.11.245.93:3000/api/auth';
+    return 'http://192.168.1.14:3000/api/auth';
   }
 
   static Future<Map<String, dynamic>> signInWithGoogle() async {
