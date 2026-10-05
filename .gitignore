@@ -20,3 +20,19 @@ backend module2/.idea/
 # General
 .DS_Store
 Thumbs.db
+# Flutter generated files
+frontend/.flutter-plugins-dependencies
+frontend/.dart_tool/
+
+# Android generated logs
+frontend/android/hs_err_pid*.log
+frontend/android/replay_pid*.log
+
+# Flutter iOS generated files
+frontend/ios/Flutter/Generated.xcconfig
+frontend/ios/Flutter/flutter_export_environment.sh
+
+# Generated plugin registrant
+frontend/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+frontend/ios/Runner/GeneratedPluginRegistrant.h
+frontend/ios/Runner/GeneratedPluginRegistrant.m
