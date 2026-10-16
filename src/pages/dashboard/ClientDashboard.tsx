@@ -1,8 +1,9 @@
 import React from 'react';
-import type { Booking } from '../../types';
+import { useNavigate } from 'react-router-dom';
 import './ClientDashboard.css';
 
 export const ClientDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const user = {
     name: 'Thomas Martin',
     email: 'thomas.martin@email.fr',
@@ -10,7 +11,7 @@ export const ClientDashboard: React.FC = () => {
     unreadMessages: 2,
   };
 
-  const activeBookings: Booking[] = [
+  const activeBookings: any[] = [
     {
       id: 'HC-2026-8942',
       serviceTitle: 'Réparation de fuite d’eau cuisine',
@@ -119,7 +120,7 @@ export const ClientDashboard: React.FC = () => {
       <div className="client-quick-actions">
         <div
           className="quick-action-tile"
-          onClick={() => alert('Ouverture du formulaire de nouvelle demande')}
+          onClick={() => navigate('/booking/new')}
         >
           <div className="action-tile-icon" style={{ background: '#EFF6FF', color: '#2563EB' }}>
             ➕
@@ -132,7 +133,7 @@ export const ClientDashboard: React.FC = () => {
 
         <div
           className="quick-action-tile"
-          onClick={() => alert('Affichage de toutes vos réservations')}
+          onClick={() => navigate('/bookings')}
         >
           <div className="action-tile-icon" style={{ background: '#ECFDF5', color: '#10B981' }}>
             📅
@@ -145,7 +146,7 @@ export const ClientDashboard: React.FC = () => {
 
         <div
           className="quick-action-tile"
-          onClick={() => alert('Accès à la messagerie')}
+          onClick={() => navigate('/chat/HC-2026-8942')}
         >
           {user.unreadMessages > 0 && (
             <span className="action-tile-badge">{user.unreadMessages}</span>
@@ -161,7 +162,7 @@ export const ClientDashboard: React.FC = () => {
 
         <div
           className="quick-action-tile"
-          onClick={() => alert('Accès au profil client')}
+          onClick={() => navigate('/profile')}
         >
           <div className="action-tile-icon" style={{ background: '#F3F4F6', color: '#4B5563' }}>
             👤
@@ -181,7 +182,7 @@ export const ClientDashboard: React.FC = () => {
             <h2>Mes Réservations en Cours</h2>
             <button
               className="link-all-btn"
-              onClick={() => alert('Historique complet')}
+              onClick={() => navigate('/bookings')}
             >
               Historique →
             </button>
@@ -219,7 +220,7 @@ export const ClientDashboard: React.FC = () => {
                 <div className="booking-cta-box">
                   <button
                     className="btn-track-booking"
-                    onClick={() => alert(`Suivi de la mission ${b.id}`)}
+                    onClick={() => navigate('/tracking/HC-2026-8942')}
                   >
                     📍 Suivre en direct
                   </button>
@@ -253,7 +254,7 @@ export const ClientDashboard: React.FC = () => {
           <h2>Services Recommandés près de chez vous</h2>
           <button
             className="link-all-btn"
-            onClick={() => alert('Catalogue complet des services')}
+            onClick={() => navigate('/booking/new')}
           >
             Tous les services →
           </button>
@@ -267,7 +268,7 @@ export const ClientDashboard: React.FC = () => {
               <div className="rec-cat-desc">{cat.desc}</div>
               <button
                 className="rec-book-btn"
-                onClick={() => alert(`Réservation du service ${cat.name}`)}
+                onClick={() => navigate('/booking/new')}
               >
                 Réserver un pro
               </button>

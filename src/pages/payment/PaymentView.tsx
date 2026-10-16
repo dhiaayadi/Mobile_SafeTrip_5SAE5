@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import type { Booking, PaymentMethodType } from '../../types';
 import './PaymentView.css';
 
 export const PaymentView: React.FC = () => {
+  const navigate = useNavigate();
+  const { bookingId } = useParams<{ bookingId?: string }>();
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethodType>('credit_card');
   const [cardNumber, setCardNumber] = useState<string>('4532 •••• •••• 8842');
   const [cardHolder, setCardHolder] = useState<string>('THOMAS MARTIN');
@@ -11,28 +14,27 @@ export const PaymentView: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isPaidSuccess, setIsPaidSuccess] = useState<boolean>(false);
 
-  // Mock booking to pay
+  // Mock booking to pay (adaptive to bookingId)
+  const is9182 = bookingId === 'HC-2024-9182' || bookingId === 'bk-9182';
   const booking: Booking = {
-    id: 'HC-2026-8942',
-    serviceTitle: 'Réparation de fuite d’eau cuisine',
-    category: 'Plomberie',
-    clientId: 'client-101',
-    clientName: 'Thomas Martin',
-    clientAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-    clientPhone: '+33 6 12 34 56 78',
-    providerId: 'prov-202',
-    providerName: 'Marc Dupont',
-    providerAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80',
-    providerPhone: '+33 6 98 76 54 32',
-    providerSpecialty: 'Plombier Chauffagiste Certifié',
-    date: '15 Octobre 2026',
-    time: '14:30',
-    address: '142 Avenue des Champs-Élysées, 75008 Paris',
-    status: 'pending',
-    amount: 85.0,
-    commission: 8.5,
-    total: 93.5,
-    durationHours: 1.5,
+    id: bookingId || 'HC-2026-8942',
+    referenceNumber: bookingId || 'HC-2026-8942',
+    status: 'completed',
+    serviceCategory: 'Plomberie & Chauffage',
+    description: is9182 ? 'Remplacement siphon et recherche fuite évier' : 'Réparation fuite eau',
+    urgency: 'urgent',
+    client: { id: 'client-101', name: 'Alexandre Mercier', phone: '06 45 89 12 30', address: '15 Rue de Rivoli, 75001 Paris' },
+    provider: { id: 'prov-204', name: 'Laurent Moreau', title: 'Plombier Chauffagiste', phone: '06 78 90 12 34', avatarUrl: '👨‍🔧', rating: 4.9, hourlyRate: 55 },
+    scheduledDate: '18 Octobre 2024',
+    scheduledTime: '11:00 - 13:00',
+    createdAt: '17 Octobre 2024',
+    pricing: is9182
+      ? { basePrice: 55.0, urgencyFee: 25.0, platformFee: 4.9, total: 84.9 }
+      : { basePrice: 85, urgencyFee: 0, platformFee: 8.5, total: 93.5 },
+    timeline: [],
+    address: '15 Rue de Rivoli, 75001 Paris',
+    amount: is9182 ? 55.0 : 85.0,
+    total: is9182 ? 84.9 : 93.5,
   };
 
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,9 +49,13 @@ export const PaymentView: React.FC = () => {
     setIsProcessing(true);
 
     setTimeout(() => {
+      try {
+        localStorage.setItem('homecare_booking_status_bk-9182', 'completed');
+        localStorage.setItem('homecare_booking_paid_bk-9182', 'true');
+      } catch {}
       setIsProcessing(false);
       setIsPaidSuccess(true);
-    }, 2000);
+    }, 1500);
   };
 
   return (
@@ -60,24 +66,30 @@ export const PaymentView: React.FC = () => {
         <div className="payment-methods-card payment-success-card">
           <div className="success-check-icon">✓</div>
           <h2>Paiement validé avec succès !</h2>
-          <p style={{ color: '#4B5563', maxWidth: '500px', margin: '0 auto 24px auto' }}>
-            Votre montant de <strong>{booking.total.toFixed(2)} €</strong> a été placé sous séquestre
-            bancaire sécurisé. Le prestataire a été notifié de la confirmation de votre créneau.
+          <p style={{ color: '#4B5563', maxWidth: '520px', margin: '0 auto 24px auto', lineHeight: 1.5 }}>
+            Votre règlement de <strong>{(booking.total ?? 0).toFixed(2)} €</strong> a été validé. Les fonds ont été débloqués pour l'artisan <strong>Laurent Moreau</strong>. Merci de votre confiance !
           </p>
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
               className="pay-submit-btn"
-              style={{ padding: '12px 24px' }}
-              onClick={() => alert('Navigation vers la page de suivi en temps réel...')}
+              style={{ padding: '12px 24px', background: '#2563EB' }}
+              onClick={() => navigate('/bookings')}
             >
-              📍 Suivre mon prestataire
+              📅 Retour à mes réservations
+            </button>
+            <button
+              className="pay-submit-btn"
+              style={{ padding: '12px 24px', background: '#F59E0B' }}
+              onClick={() => navigate(`/review/${bookingId || 'HC-2024-9182'}`)}
+            >
+              ⭐ Laisser un avis
             </button>
             <button
               className="pay-submit-btn"
               style={{ background: '#E5E7EB', color: '#374151', padding: '12px 24px' }}
-              onClick={() => setIsPaidSuccess(false)}
+              onClick={() => navigate(`/booking/${bookingId || 'HC-2024-9182'}`)}
             >
-              Voir le récapitulatif
+              Voir la réservation
             </button>
           </div>
         </div>
@@ -282,19 +294,19 @@ export const PaymentView: React.FC = () => {
               <div className="pricing-breakdown">
                 <div className="breakdown-row">
                   <span>Tarif de la prestation</span>
-                  <span>{booking.amount.toFixed(2)} €</span>
+                  <span>{(booking.amount ?? 0).toFixed(2)} €</span>
                 </div>
                 <div className="breakdown-row">
                   <span>Frais de service HomeCare</span>
-                  <span>{booking.commission.toFixed(2)} €</span>
+                  <span>{(booking.commission ?? 0).toFixed(2)} €</span>
                 </div>
                 <div className="breakdown-row" style={{ fontSize: '0.8rem', color: '#9CA3AF' }}>
                   <span>TVA (20% incluse)</span>
-                  <span>{(booking.total * 0.2).toFixed(2)} €</span>
+                  <span>{((booking.total ?? 0) * 0.2).toFixed(2)} €</span>
                 </div>
                 <div className="breakdown-row total-row">
                   <span>Total à payer</span>
-                  <span style={{ color: '#2563EB' }}>{booking.total.toFixed(2)} €</span>
+                  <span style={{ color: '#2563EB' }}>{(booking.total ?? 0).toFixed(2)} €</span>
                 </div>
               </div>
 
@@ -307,7 +319,7 @@ export const PaymentView: React.FC = () => {
                 {isProcessing ? (
                   <span>⏳ Sécurisation des fonds...</span>
                 ) : (
-                  <span>🔒 Payer {booking.total.toFixed(2)} €</span>
+                  <span>🔒 Payer {(booking.total ?? 0).toFixed(2)} €</span>
                 )}
               </button>
 

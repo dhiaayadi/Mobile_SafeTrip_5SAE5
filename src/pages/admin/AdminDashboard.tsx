@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { BookingStatus } from '../../types';
 import './AdminDashboard.css';
 
@@ -13,6 +14,7 @@ interface AdminBookingRow {
 }
 
 export const AdminDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [selectedTimeframe, setSelectedTimeframe] = useState<'6m' | '1y'>('6m');
 
   const stats = [
@@ -164,7 +166,7 @@ export const AdminDashboard: React.FC = () => {
           </button>
           <button
             className="admin-btn primary"
-            onClick={() => alert('Ouverture du panneau de modération')}
+            onClick={() => navigate('/admin')}
           >
             ⚡ Actions Rapides
           </button>
@@ -288,7 +290,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
           <button
             className="table-action-btn"
-            onClick={() => alert('Affichage de la liste complète')}
+            onClick={() => navigate('/admin/providers')}
           >
             Voir toutes les réservations →
           </button>
@@ -321,7 +323,7 @@ export const AdminDashboard: React.FC = () => {
                   <td>
                     <button
                       className="table-action-btn"
-                      onClick={() => alert(`Détails de la réservation ${b.id}`)}
+                      onClick={() => navigate('/admin/disputes')}
                     >
                       Détails
                     </button>

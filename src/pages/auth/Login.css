@@ -330,8 +330,61 @@
   text-decoration: underline;
 }
 
+.hc-login-role-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: #F1F5F9;
+  padding: 6px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+}
+
+.hc-login-role-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #64748B;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hc-login-role-tab:hover {
+  color: #1E293B;
+}
+
+.hc-login-role-tab.active.client {
+  background: #2563EB;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.hc-login-role-tab.active.pro {
+  background: #059669;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+}
+
+.hc-login-role-tab.active.admin {
+  background: #7C3AED;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+}
+
+.hc-role-tab-icon {
+  font-size: 1.05rem;
+}
+
 @media (max-width: 480px) {
   .hc-auth-card {
     padding: 24px 20px;
   }
 }
+

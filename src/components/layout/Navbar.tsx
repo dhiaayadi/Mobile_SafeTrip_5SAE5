@@ -10,17 +10,8 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-  currentUser = {
-    id: 'user-default-1',
-    firstName: 'Thomas',
-    lastName: 'Dubois',
-    email: 'thomas.dubois@example.com',
-    phone: '+33 6 12 34 56 78',
-    role: 'client',
-    isVerified: true,
-    createdAt: '2025-01-15',
-  },
-  unreadNotificationsCount = 3,
+  currentUser = null,
+  unreadNotificationsCount = 0,
   onLogout,
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -56,7 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, [location.pathname]);
 
   const initials = currentUser
-    ? `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`.toUpperCase()
+    ? `${(currentUser.firstName || currentUser.name || 'H').charAt(0)}${(currentUser.lastName || '').charAt(0)}`.toUpperCase()
     : 'HC';
 
   const isActive = (path: string) => {
@@ -93,50 +84,62 @@ export const Navbar: React.FC<NavbarProps> = ({
           <Link to="/services" className={`nav-link ${isActive('/services')}`}>
             Services
           </Link>
-          <Link to="/booking/new" className={`nav-link ${isActive('/booking/new')}`}>
-            Réserver
-          </Link>
-          <Link to="/dashboard" className={`nav-link ${isActive('/dashboard')}`}>
-            Espace Client
-          </Link>
-          <Link to="/provider/dashboard" className={`nav-link ${isActive('/provider/dashboard')}`}>
-            Espace Pro
-          </Link>
-          <Link to="/admin" className={`nav-link ${isActive('/admin')}`}>
-            Administration
-          </Link>
+          {currentUser?.role === 'client' && (
+            <Link to="/booking/new" className={`nav-link ${isActive('/booking/new')}`}>
+              Réserver
+            </Link>
+          )}
+
+          {/* Role-specific single space link */}
+          {currentUser?.role === 'client' && (
+            <Link to="/dashboard" className={`nav-link ${isActive('/dashboard')}`}>
+              Mon Espace Client
+            </Link>
+          )}
+          {currentUser?.role === 'prestataire' && (
+            <Link to="/provider/dashboard" className={`nav-link ${isActive('/provider/dashboard')}`}>
+              Mon Espace Prestataire
+            </Link>
+          )}
+          {currentUser?.role === 'admin' && (
+            <Link to="/admin" className={`nav-link ${isActive('/admin')}`}>
+              Panneau Administrateur
+            </Link>
+          )}
         </nav>
 
         {/* Action buttons / User Controls */}
         <div className="navbar-actions">
           {currentUser ? (
             <>
-              {/* Notification Bell */}
-              <Link
-                to="/notifications"
-                className="notification-btn"
-                aria-label={`Notifications (${unreadNotificationsCount} non lues)`}
-                title="Notifications"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              {/* Notification Bell (Clients only) */}
+              {currentUser.role === 'client' && (
+                <Link
+                  to="/notifications"
+                  className="notification-btn"
+                  aria-label={`Notifications (${unreadNotificationsCount} non lues)`}
+                  title="Notifications"
                 >
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-                {unreadNotificationsCount > 0 && (
-                  <span className="notification-badge">
-                    {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-                  </span>
-                )}
-              </Link>
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  {unreadNotificationsCount > 0 && (
+                    <span className="notification-badge">
+                      {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                    </span>
+                  )}
+                </Link>
+              )}
 
               {/* User Avatar Menu */}
               <div className="user-menu-container" ref={dropdownRef}>
@@ -171,28 +174,48 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
 
                     <div className="dropdown-menu-list">
-                      <Link to="/profile" className="dropdown-item">
-                        <span>👤</span> Mon Profil
-                      </Link>
-                      <Link to="/dashboard" className="dropdown-item">
-                        <span>📋</span> Mes Réservations
-                      </Link>
-                      <Link to="/chat/current" className="dropdown-item">
-                        <span>💬</span> Messagerie
-                      </Link>
-                      <Link to="/notifications" className="dropdown-item">
-                        <span>🔔</span> Notifications
-                      </Link>
+                      {currentUser.role === 'prestataire' ? (
+                        <>
+                          <Link to="/provider/dashboard" className="dropdown-item">
+                            <span>📈</span> Tableau de bord Pro
+                          </Link>
+                          <Link to="/provider/profile" className="dropdown-item">
+                            <span>🪪</span> Mon Profil Pro
+                          </Link>
+                        </>
+                      ) : currentUser.role === 'admin' ? (
+                        <>
+                          <Link to="/admin" className="dropdown-item">
+                            <span>⚙️</span> Console Admin
+                          </Link>
+                          <Link to="/admin/providers" className="dropdown-item">
+                            <span>👥</span> Prestataires
+                          </Link>
+                          <Link to="/admin/disputes" className="dropdown-item">
+                            <span>⚖️</span> Litiges
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <Link to="/dashboard" className="dropdown-item">
+                            <span>📊</span> Tableau de bord
+                          </Link>
+                          <Link to="/bookings" className="dropdown-item">
+                            <span>📅</span> Mes Réservations
+                          </Link>
+                          <Link to="/profile" className="dropdown-item">
+                            <span>👤</span> Mon Profil
+                          </Link>
+                          <Link to="/notifications" className="dropdown-item">
+                            <span>🔔</span> Notifications
+                          </Link>
+                        </>
+                      )}
                     </div>
 
                     <div className="dropdown-divider" />
 
                     <div className="dropdown-menu-list">
-                      {currentUser.role === 'admin' && (
-                        <Link to="/admin" className="dropdown-item">
-                          <span>⚙️</span> Panneau Admin
-                        </Link>
-                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -208,6 +231,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                 )}
               </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="btn btn-outline btn-sm"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '8px' }}
+                title="Se déconnecter"
+              >
+                <span>🚪</span> Déconnexion
+              </button>
             </>
           ) : (
             <div className="flex gap-2">
@@ -241,21 +273,43 @@ export const Navbar: React.FC<NavbarProps> = ({
           <Link to="/services" className="mobile-nav-link">
             Explorer les Services
           </Link>
-          <Link to="/booking/new" className="mobile-nav-link">
-            Nouvelle Demande
-          </Link>
-          <Link to="/dashboard" className="mobile-nav-link">
-            Tableau de Bord Client
-          </Link>
-          <Link to="/provider/dashboard" className="mobile-nav-link">
-            Espace Prestataire
-          </Link>
-          <Link to="/admin" className="mobile-nav-link">
-            Administration
-          </Link>
+          {currentUser?.role === 'client' && (
+            <Link to="/booking/new" className="mobile-nav-link">
+              Nouvelle Demande
+            </Link>
+          )}
+          {currentUser?.role === 'client' && (
+            <Link to="/dashboard" className="mobile-nav-link">
+              Mon Espace Client
+            </Link>
+          )}
+          {currentUser?.role === 'prestataire' && (
+            <Link to="/provider/dashboard" className="mobile-nav-link">
+              Mon Espace Prestataire
+            </Link>
+          )}
+          {currentUser?.role === 'admin' && (
+            <Link to="/admin" className="mobile-nav-link">
+              Panneau Administrateur
+            </Link>
+          )}
         </nav>
 
-        {!currentUser && (
+        {currentUser ? (
+          <div className="mobile-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                if (onLogout) onLogout();
+              }}
+              className="btn btn-danger"
+              style={{ width: '100%' }}
+            >
+              🚪 Déconnexion ({currentUser.firstName})
+            </button>
+          </div>
+        ) : (
           <div className="mobile-actions">
             <Link to="/login" className="btn btn-secondary" style={{ width: '100%' }}>
               Se connecter

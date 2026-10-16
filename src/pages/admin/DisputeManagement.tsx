@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import type { DisputeItem, DisputeStatus } from '../../types';
+import { AuthContext } from '../../App';
 import './DisputeManagement.css';
 
+const API_URL = 'http://localhost:5000/api';
+
 export const DisputeManagement: React.FC = () => {
+  const { user } = useContext(AuthContext);
   const [statusFilter, setStatusFilter] = useState<'all' | DisputeStatus>('all');
   const [resolutionChoice, setResolutionChoice] = useState<
     'full_refund' | 'partial_refund' | 'payout_provider' | 'mediation'
@@ -10,88 +14,75 @@ export const DisputeManagement: React.FC = () => {
   const [partialAmount, setPartialAmount] = useState<number>(45);
   const [resolutionNotes, setResolutionNotes] = useState<string>('');
 
-  const [disputes, setDisputes] = useState<DisputeItem[]>([
-    {
-      id: 'DISP-801',
-      bookingId: 'HC-2026-8938',
-      serviceTitle: 'Peinture salon 25m²',
-      reportedBy: {
-        id: 'client-105',
-        name: 'Antoine Morel',
-        role: 'client',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
-      },
-      accusedParty: {
-        id: 'prov-205',
-        name: 'Damien Vasseur',
-        role: 'provider',
-      },
-      reason: 'uncompleted_work',
-      description:
-        'Le peintre a quitté le chantier après avoir posé une seule sous-couche non uniforme, en laissant des traces de peinture sur le parquet sans bâche de protection. Il ne répond plus au téléphone depuis 48h.',
-      disputedAmount: 340.0,
-      status: 'open',
-      createdAt: '14 Octobre 2026',
-      updatedAt: '15 Octobre 2026',
-      evidenceUrls: [
-        'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=600&q=80',
-      ],
-    },
-    {
-      id: 'DISP-802',
-      bookingId: 'HC-2026-8920',
-      serviceTitle: 'Réparation chauffe-eau électrique',
-      reportedBy: {
-        id: 'client-108',
-        name: 'Sandrine Bernard',
-        role: 'client',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&q=80',
-      },
-      accusedParty: {
-        id: 'prov-202',
-        name: 'Marc Dupont',
-        role: 'provider',
-      },
-      reason: 'delay_absence',
-      description:
-        'Le prestataire a eu un empêchement de santé et a décalé le rendez-vous de 2 heures. La cliente demande une compensation pour le temps d’attente.',
-      disputedAmount: 50.0,
-      status: 'in_investigation',
-      createdAt: '13 Octobre 2026',
-      updatedAt: '14 Octobre 2026',
-    },
-    {
-      id: 'DISP-803',
-      bookingId: 'HC-2026-8911',
-      serviceTitle: 'Débroussaillage grand jardin',
-      reportedBy: {
-        id: 'prov-204',
-        name: 'Julien Lefebvre',
-        role: 'provider',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
-      },
-      accusedParty: {
-        id: 'client-112',
-        name: 'Bernard Lambert',
-        role: 'client',
-      },
-      reason: 'other',
-      description:
-        'Le client refuse de valider la fin de chantier sous prétexte que des gravats déjà présents avant la prestation n’ont pas été emportés.',
-      disputedAmount: 180.0,
-      status: 'resolved',
-      createdAt: '10 Octobre 2026',
-      updatedAt: '12 Octobre 2026',
-      resolution: {
-        decision: 'payout_provider',
-        amountResolved: 180.0,
-        notes: 'Prestation conforme au devis initial. Les gravats antérieurs ne figuraient pas au contrat.',
-        resolvedAt: '12 Octobre 2026',
-      },
-    },
-  ]);
+  const [disputes, setDisputes] = useState<DisputeItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>('');
+  const [actionLoading, setActionLoading] = useState<boolean>(false);
 
-  const [selectedDisputeId, setSelectedDisputeId] = useState<string>('DISP-801');
+  const [selectedDisputeId, setSelectedDisputeId] = useState<string>('');
+
+  // Fetch disputes from API
+  const fetchDisputes = async () => {
+    try {
+      setError('');
+      const token = localStorage.getItem('homecare_token');
+      if (!token) {
+        setError('Vous devez être connecté pour accéder aux litiges');
+        setLoading(false);
+        return;
+      }
+
+      const response = await fetch(`${API_URL}/disputes?limit=100`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Erreur lors du chargement des litiges');
+      }
+
+      const data = await response.json();
+      const fetchedDisputes: DisputeItem[] = (data.disputes || []).map((d: any) => ({
+        ...d,
+        createdAt: d.createdAt ? new Date(d.createdAt).toLocaleDateString('fr-FR', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        }) : '',
+        updatedAt: d.updatedAt ? new Date(d.updatedAt).toLocaleDateString('fr-FR', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        }) : '',
+        disputedAmount: d.disputedAmount ?? d.amount ?? 0,
+        reportedBy: d.reportedBy || { id: '', name: d.reporterName || 'Inconnu', role: d.reporterRole || 'client' },
+        accusedParty: d.accusedParty || null,
+        resolution: d.resolution ? {
+          ...d.resolution,
+          resolvedAt: d.resolution.resolvedAt
+            ? new Date(d.resolution.resolvedAt).toLocaleDateString('fr-FR', {
+                day: 'numeric', month: 'long', year: 'numeric'
+              })
+            : 'Date inconnue',
+        } : undefined,
+      }));
+
+      setDisputes(fetchedDisputes);
+
+      // Select first dispute if none selected
+      if (!selectedDisputeId && fetchedDisputes.length > 0) {
+        setSelectedDisputeId(fetchedDisputes[0].id);
+      }
+    } catch (err: any) {
+      console.error('Fetch disputes error:', err);
+      setError(err.message || 'Erreur de connexion au serveur');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDisputes();
+  }, []);
 
   const selectedDispute = disputes.find((d) => d.id === selectedDisputeId) || disputes[0];
 
@@ -122,44 +113,129 @@ export const DisputeManagement: React.FC = () => {
       case 'open':
         return <span className="dispute-status-pill open">🔴 Ouvert</span>;
       case 'in_investigation':
+      case 'investigating':
         return <span className="dispute-status-pill in_investigation">🟠 En instruction</span>;
       case 'resolved':
         return <span className="dispute-status-pill resolved">🟢 Résolu</span>;
       case 'closed':
         return <span className="dispute-status-pill closed">⚪ Fermé</span>;
+      default:
+        return null;
     }
   };
 
-  const handleResolveDispute = () => {
-    const updated = disputes.map((d) => {
-      if (d.id === selectedDispute.id) {
-        return {
-          ...d,
-          status: 'resolved' as const,
-          resolution: {
-            decision: resolutionChoice,
-            amountResolved: resolutionChoice === 'partial_refund' ? partialAmount : d.disputedAmount,
-            notes: resolutionNotes || 'Résolution validée par l’administrateur HomeCare.',
-            resolvedAt: 'Aujourd’hui',
-          },
-        };
-      }
-      return d;
-    });
+  const handleResolveDispute = async () => {
+    if (!selectedDispute) return;
+    setActionLoading(true);
 
-    setDisputes(updated);
-    alert('Litige résolu avec succès et notification envoyée aux deux parties.');
+    try {
+      const token = localStorage.getItem('homecare_token');
+      const response = await fetch(`${API_URL}/disputes/${selectedDispute.id}/resolve`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          decision: resolutionChoice,
+          amountResolved: resolutionChoice === 'partial_refund' ? partialAmount : selectedDispute.disputedAmount,
+          notes: resolutionNotes || 'Résolution validée par l\'administrateur HomeCare.',
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Erreur lors de la résolution');
+      }
+
+      alert('Litige résolu avec succès et notification envoyée aux deux parties.');
+      // Refresh disputes from API
+      setLoading(true);
+      await fetchDisputes();
+      setResolutionNotes('');
+    } catch (err: any) {
+      console.error('Resolve dispute error:', err);
+      alert('Erreur: ' + (err.message || 'Impossible de résoudre le litige'));
+    } finally {
+      setActionLoading(false);
+    }
   };
 
-  const handleInvestigate = () => {
-    const updated = disputes.map((d) => {
-      if (d.id === selectedDispute.id) {
-        return { ...d, status: 'in_investigation' as const };
+  const handleInvestigate = async () => {
+    if (!selectedDispute) return;
+    setActionLoading(true);
+
+    try {
+      const token = localStorage.getItem('homecare_token');
+      const response = await fetch(`${API_URL}/disputes/${selectedDispute.id}/investigate`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Erreur lors de l\'ouverture de l\'enquête');
       }
-      return d;
-    });
-    setDisputes(updated);
+
+      // Refresh disputes from API
+      setLoading(true);
+      await fetchDisputes();
+    } catch (err: any) {
+      console.error('Investigate dispute error:', err);
+      alert('Erreur: ' + (err.message || 'Impossible d\'ouvrir l\'enquête'));
+    } finally {
+      setActionLoading(false);
+    }
   };
+
+  // Loading state
+  if (loading && disputes.length === 0) {
+    return (
+      <div className="disputes-container">
+        <div className="disputes-header">
+          <div className="disputes-header-title">
+            <h1>Gestion des Litiges & Médiations</h1>
+            <p>Chargement des réclamations...</p>
+          </div>
+        </div>
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: '#6B7280' }}>
+          <div style={{ fontSize: '2rem', marginBottom: '12px' }}>⏳</div>
+          <p>Chargement des litiges en cours...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error && disputes.length === 0) {
+    return (
+      <div className="disputes-container">
+        <div className="disputes-header">
+          <div className="disputes-header-title">
+            <h1>Gestion des Litiges & Médiations</h1>
+            <p>Erreur de chargement</p>
+          </div>
+        </div>
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: '#EF4444' }}>
+          <div style={{ fontSize: '2rem', marginBottom: '12px' }}>❌</div>
+          <p>{error}</p>
+          <button
+            onClick={() => { setLoading(true); setError(''); fetchDisputes(); }}
+            style={{
+              marginTop: '16px', padding: '10px 24px',
+              background: '#2563EB', color: '#fff', border: 'none',
+              borderRadius: '8px', cursor: 'pointer', fontSize: '0.9rem',
+            }}
+          >
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="disputes-container">
@@ -202,33 +278,40 @@ export const DisputeManagement: React.FC = () => {
             </button>
           </div>
 
-          {filteredDisputes.map((item) => (
-            <div
-              key={item.id}
-              className={`dispute-card-item ${selectedDisputeId === item.id ? 'selected' : ''}`}
-              onClick={() => setSelectedDisputeId(item.id)}
-            >
-              <div className="dispute-card-header">
-                <span className="dispute-id-badge">{item.id}</span>
-                {getStatusPill(item.status)}
-              </div>
-
-              <div className="dispute-booking-title">{item.serviceTitle}</div>
-
-              <div className="dispute-parties-row">
-                <span>Signalé par : <strong>{item.reportedBy.name}</strong></span>
-                <span>•</span>
-                <span>Contre : <strong>{item.accusedParty.name}</strong></span>
-              </div>
-
-              <div className="dispute-amount-row">
-                <span style={{ color: '#6B7280' }}>Date : {item.createdAt}</span>
-                <span style={{ fontWeight: 800, color: '#EF4444' }}>
-                  {item.disputedAmount.toFixed(2)} € bloqués
-                </span>
-              </div>
+          {filteredDisputes.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: '#9CA3AF' }}>
+              <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>📭</div>
+              <p>Aucun litige trouvé</p>
             </div>
-          ))}
+          ) : (
+            filteredDisputes.map((item) => (
+              <div
+                key={item.id}
+                className={`dispute-card-item ${selectedDisputeId === item.id ? 'selected' : ''}`}
+                onClick={() => setSelectedDisputeId(item.id)}
+              >
+                <div className="dispute-card-header">
+                  <span className="dispute-id-badge">{item.id.substring(0, 8)}...</span>
+                  {getStatusPill(item.status)}
+                </div>
+
+                <div className="dispute-booking-title">{item.serviceTitle || item.reason}</div>
+
+                <div className="dispute-parties-row">
+                  <span>Signalé par : <strong>{item.reportedBy?.name ?? 'Inconnu'}</strong></span>
+                  <span>•</span>
+                  <span>Contre : <strong>{item.accusedParty?.name ?? '—'}</strong></span>
+                </div>
+
+                <div className="dispute-amount-row">
+                  <span style={{ color: '#6B7280' }}>Date : {item.createdAt}</span>
+                  <span style={{ fontWeight: 800, color: '#EF4444' }}>
+                    {(item.disputedAmount ?? 0).toFixed(2)} € bloqués
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Right Column: Dispute Detail View */}
@@ -237,12 +320,12 @@ export const DisputeManagement: React.FC = () => {
             <div className="detail-header-block">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: '#2563EB', fontWeight: 700, fontSize: '0.9rem' }}>
-                  Dossier {selectedDispute.id} • Réservation {selectedDispute.bookingId}
+                  Dossier {selectedDispute.id.substring(0, 8)}... • Réservation {selectedDispute.bookingId || '—'}
                 </span>
                 {getStatusPill(selectedDispute.status)}
               </div>
               <h2 style={{ margin: '8px 0 0 0', fontSize: '1.4rem' }}>
-                {selectedDispute.serviceTitle}
+                {selectedDispute.serviceTitle || selectedDispute.reason}
               </h2>
             </div>
 
@@ -251,21 +334,21 @@ export const DisputeManagement: React.FC = () => {
                 <span style={{ color: '#6B7280', fontSize: '0.8rem', display: 'block' }}>
                   Partie plaignante
                 </span>
-                <strong>{selectedDispute.reportedBy.name}</strong> (
-                {selectedDispute.reportedBy.role === 'client' ? 'Client' : 'Prestataire'})
+                <strong>{selectedDispute.reportedBy?.name || 'Inconnu'}</strong> (
+                {selectedDispute.reportedBy?.role === 'client' ? 'Client' : 'Prestataire'})
               </div>
               <div>
                 <span style={{ color: '#6B7280', fontSize: '0.8rem', display: 'block' }}>
                   Partie adverse
                 </span>
-                <strong>{selectedDispute.accusedParty.name}</strong>
+                <strong>{selectedDispute.accusedParty?.name ?? '—'}</strong>
               </div>
               <div>
                 <span style={{ color: '#6B7280', fontSize: '0.8rem', display: 'block' }}>
                   Montant sous séquestre
                 </span>
                 <strong style={{ color: '#2563EB', fontSize: '1.05rem' }}>
-                  {selectedDispute.disputedAmount.toFixed(2)} €
+                  {(selectedDispute.disputedAmount ?? 0).toFixed(2)} €
                 </strong>
               </div>
             </div>
@@ -308,16 +391,16 @@ export const DisputeManagement: React.FC = () => {
               <div className="dispute-timeline-list">
                 <div className="dispute-tl-item">
                   <div className="dispute-tl-dot"></div>
-                  <div className="dispute-tl-time">{selectedDispute.createdAt} - 16:30</div>
+                  <div className="dispute-tl-time">{selectedDispute.createdAt}</div>
                   <div className="dispute-tl-text">
-                    Réclamation ouverte par {selectedDispute.reportedBy.name}. Séquestre des fonds gelé.
+                    Réclamation ouverte par {selectedDispute.reportedBy?.name || 'Inconnu'}. Séquestre des fonds gelé.
                   </div>
                 </div>
                 <div className="dispute-tl-item">
                   <div className="dispute-tl-dot"></div>
-                  <div className="dispute-tl-time">{selectedDispute.updatedAt} - 09:15</div>
+                  <div className="dispute-tl-time">{selectedDispute.updatedAt}</div>
                   <div className="dispute-tl-text">
-                    Notification automatique transmise à {selectedDispute.accusedParty.name}.
+                    Notification automatique transmise à {selectedDispute.accusedParty?.name ?? '—'}.
                   </div>
                 </div>
               </div>
@@ -363,7 +446,7 @@ export const DisputeManagement: React.FC = () => {
                   >
                     <strong>🔄 Remboursement Intégral</strong>
                     <span style={{ fontSize: '0.78rem', color: '#6B7280' }}>
-                      Rendre {selectedDispute.disputedAmount.toFixed(2)} € au client
+                      Rendre {(selectedDispute.disputedAmount ?? 0).toFixed(2)} € au client
                     </span>
                   </div>
 
@@ -450,8 +533,9 @@ export const DisputeManagement: React.FC = () => {
                       className="table-action-btn"
                       style={{ padding: '10px 16px' }}
                       onClick={handleInvestigate}
+                      disabled={actionLoading}
                     >
-                      Ouvrir une enquête
+                      {actionLoading ? '⏳ En cours...' : 'Ouvrir une enquête'}
                     </button>
                   )}
                   <button
@@ -463,8 +547,9 @@ export const DisputeManagement: React.FC = () => {
                       fontWeight: 700,
                     }}
                     onClick={handleResolveDispute}
+                    disabled={actionLoading}
                   >
-                    Valider l'arbitrage
+                    {actionLoading ? '⏳ En cours...' : 'Valider l\'arbitrage'}
                   </button>
                 </div>
               </div>

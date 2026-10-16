@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './NewBooking.css';
 import type { Provider, ServiceCategory, UrgencyLevel, TimeSlot } from '../../types';
 
 export const NewBooking: React.FC = () => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Form State
@@ -211,12 +213,20 @@ export const NewBooking: React.FC = () => {
             </div>
 
             <div className="hc-success-actions-row">
-              <a href="/bookings/HC-2024-9182" className="hc-btn hc-btn-primary">
-                Suivre l'intervention en direct
-              </a>
-              <a href="/bookings" className="hc-btn hc-btn-secondary">
+              <button
+                type="button"
+                className="hc-btn hc-btn-primary"
+                onClick={() => navigate('/tracking/HC-2026-8942')}
+              >
+                Suivre l'intervention en direct (GPS)
+              </button>
+              <button
+                type="button"
+                className="hc-btn hc-btn-secondary"
+                onClick={() => navigate('/bookings')}
+              >
                 Retour à mes réservations
-              </a>
+              </button>
             </div>
           </div>
         ) : (

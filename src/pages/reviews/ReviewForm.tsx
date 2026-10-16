@@ -15,11 +15,22 @@ export const ReviewForm: React.FC = () => {
   ]);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
 
-  // Mock booking to review
+    // Mock booking to review
   const booking: Booking = {
     id: 'HC-2026-8942',
-    serviceTitle: 'Réparation de fuite d’eau cuisine',
-    category: 'Plomberie',
+    referenceNumber: 'HC-2026-8942',
+    status: 'completed',
+    serviceCategory: 'Plomberie',
+    description: 'Reparation fuite eau',
+    urgency: 'normal',
+    client: { id: 'client-101', name: 'Thomas Martin', phone: '+33 6 12 34 56 78', address: '142 Av. Champs-Elysees, 75008 Paris' },
+    provider: { id: 'prov-202', name: 'Marc Dupont', title: 'Plombier', phone: '+33 6 98 76 54 32', avatarUrl: '', rating: 4.9, hourlyRate: 55 },
+    scheduledDate: '14 Octobre 2026',
+    scheduledTime: '10:00',
+    createdAt: '13 Octobre 2026',
+    pricing: { basePrice: 60, urgencyFee: 0, platformFee: 6, total: 66 },
+    timeline: [],
+    address: '142 Av. Champs-Elysees, 75008 Paris',
     clientId: 'client-101',
     clientName: 'Thomas Martin',
     clientAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
@@ -28,16 +39,15 @@ export const ReviewForm: React.FC = () => {
     providerName: 'Marc Dupont',
     providerAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80',
     providerPhone: '+33 6 98 76 54 32',
-    providerSpecialty: 'Plombier Chauffagiste Certifié',
-    date: '15 Octobre 2026',
-    time: '14:30',
-    address: '142 Avenue des Champs-Élysées, 75008 Paris',
-    status: 'completed',
-    amount: 85.0,
-    commission: 8.5,
-    total: 93.5,
-    durationHours: 1.5,
+    providerSpecialty: 'Plombier Chauffagiste',
+    date: '14 Octobre 2026',
+    time: '10:00',
+    amount: 60.0,
+    commission: 6.0,
+    total: 66.0,
+    durationHours: 2,
   };
+
 
   const getRatingLabel = (score: number) => {
     switch (score) {
@@ -119,7 +129,7 @@ export const ReviewForm: React.FC = () => {
           </div>
           <div className="review-summary-meta">
             <div>{booking.date}</div>
-            <div style={{ fontWeight: 700, color: '#2563EB' }}>{booking.total.toFixed(2)} € réglés</div>
+            <div style={{ fontWeight: 700, color: '#2563EB' }}>{(booking.total ?? 0).toFixed(2)} € réglés</div>
           </div>
         </div>
 

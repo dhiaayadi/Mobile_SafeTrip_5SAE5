@@ -54,6 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const getNavItems = () => {
     switch (role) {
       case 'prestataire':
+      case 'provider':
         return providerNavItems;
       case 'admin':
         return adminNavItems;
@@ -64,9 +65,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const navItems = getNavItems();
-  const userName = currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : 'Utilisateur';
+  const userName = currentUser
+    ? (currentUser.name || `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || 'Utilisateur')
+    : 'Utilisateur';
   const userInitials = currentUser
-    ? `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`.toUpperCase()
+    ? `${(currentUser.firstName || currentUser.name || 'H').charAt(0)}${(currentUser.lastName || '').charAt(0)}`.toUpperCase()
     : 'HC';
 
   return (

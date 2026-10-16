@@ -79,8 +79,8 @@ export const Register: React.FC = () => {
     }
     if (!formData.phone.trim()) {
       errs.phone = 'Le numéro de téléphone est requis.';
-    } else if (!/^((\+)33|0)[1-9](\d{2}){4}$/.test(formData.phone.replace(/\s+/g, ''))) {
-      errs.phone = 'Format de téléphone invalide (ex: 06 12 34 56 78).';
+    } else if (!/^(\+?\d[\d\s\-]{6,15})$/.test(formData.phone.replace(/\s+/g, ''))) {
+      errs.phone = 'Format de téléphone invalide.';
     }
     if (!formData.password) {
       errs.password = 'Le mot de passe est obligatoire.';
@@ -127,7 +127,9 @@ export const Register: React.FC = () => {
     return Object.keys(errs).length === 0;
   };
 
-  const handleNext = () => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleNext = async () => {
     if (step === 1) {
       setStep(2);
     } else if (step === 2) {
@@ -136,7 +138,51 @@ export const Register: React.FC = () => {
       }
     } else if (step === 3) {
       if (validateStep3()) {
-        setIsSuccess(true);
+        setIsSubmitting(true);
+        setErrors({});
+
+        try {
+          const role = formData.role === 'provider' ? 'prestataire' : 'client';
+
+          const response = await fetch('http://localhost:5000/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              firstName: formData.firstName.trim(),
+              lastName: formData.lastName.trim(),
+              email: formData.email.trim().toLowerCase(),
+              phone: formData.phone.trim(),
+              password: formData.password,
+              role,
+              // Provider fields
+              companyName: formData.companyName || undefined,
+              siret: formData.siret || undefined,
+              hourlyRate: formData.hourlyRate || undefined,
+              specialties: formData.specialties.length > 0 ? formData.specialties : undefined,
+              // Client fields
+              addressStreet: formData.addressStreet || undefined,
+              addressCity: formData.addressCity || undefined,
+              addressPostalCode: formData.addressPostalCode || undefined,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            setErrors({ general: data.error || 'Erreur lors de l\'inscription.' });
+            setIsSubmitting(false);
+            return;
+          }
+
+          // Store token for auto-login later
+          localStorage.setItem('homecare_token', data.token);
+          setIsSubmitting(false);
+          setIsSuccess(true);
+
+        } catch (err) {
+          setIsSubmitting(false);
+          setErrors({ general: 'Erreur de connexion au serveur. Vérifiez que le backend est lancé.' });
+        }
       }
     }
   };
@@ -189,9 +235,12 @@ export const Register: React.FC = () => {
               <div><strong>Email :</strong> {formData.email}</div>
               <div><strong>Profil :</strong> {formData.role === 'provider' ? 'Artisan / Prestataire' : 'Particulier / Client'}</div>
             </div>
-            <div className="hc-success-actions">
-              <a href={formData.role === 'provider' ? '/provider/profile' : '/booking/new'} className="hc-btn hc-btn-primary hc-w-full">
-                {formData.role === 'provider' ? 'Voir mon profil professionnel' : 'Faire une première réservation'}
+            <div className="hc-success-actions" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <a href="/login" className="hc-btn hc-btn-primary hc-w-full" style={{ textAlign: 'center', textDecoration: 'none' }}>
+                🔐 Se connecter avec mon compte
+              </a>
+              <a href="/" className="hc-btn hc-btn-secondary hc-w-full" style={{ textAlign: 'center', textDecoration: 'none' }}>
+                🏠 Retour à l'accueil
               </a>
             </div>
           </div>
@@ -568,12 +617,18 @@ export const Register: React.FC = () => {
                   </>
                 )}
 
+                {errors.general && (
+                  <div style={{ background: '#fee2e2', color: '#dc2626', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px' }}>
+                    ⚠️ {errors.general}
+                  </div>
+                )}
+
                 <div className="hc-step-actions">
-                  <button type="button" className="hc-btn hc-btn-secondary" onClick={handlePrev}>
+                  <button type="button" className="hc-btn hc-btn-secondary" onClick={handlePrev} disabled={isSubmitting}>
                     ← Retour
                   </button>
-                  <button type="button" className="hc-btn hc-btn-primary" onClick={handleNext}>
-                    Finaliser mon inscription ✓
+                  <button type="button" className="hc-btn hc-btn-primary" onClick={handleNext} disabled={isSubmitting}>
+                    {isSubmitting ? 'Inscription en cours...' : 'Finaliser mon inscription ✓'}
                   </button>
                 </div>
               </div>

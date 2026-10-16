@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../App';
 import './ProviderProfile.css';
 import type { Provider, Review } from '../../types';
 
 export const ProviderProfile: React.FC = () => {
+  const navigate = useNavigate();
+  const { user: currentUser } = useContext(AuthContext);
   const [activeTab, setActiveTab] = useState<'about' | 'reviews' | 'availability'>('about');
   const [selectedDay, setSelectedDay] = useState<string>('Lundi');
 
@@ -115,10 +119,37 @@ export const ProviderProfile: React.FC = () => {
                 <span className="hc-price-figure">{provider.hourlyRate}€</span>
                 <span className="hc-price-unit">/ heure</span>
               </div>
-              <a href={`/booking/new?providerId=${provider.id}`} className="hc-btn hc-btn-primary hc-btn-book">
-                <span>Réserver une intervention</span>
-                <span>→</span>
-              </a>
+              {currentUser?.role === 'client' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/booking/new?providerId=${provider.id}`)}
+                  className="hc-btn hc-btn-primary hc-btn-book"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  <span>Réserver une intervention</span>
+                  <span>→</span>
+                </button>
+              ) : currentUser?.role === 'prestataire' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/provider/planning')}
+                  className="hc-btn hc-btn-primary hc-btn-book"
+                  style={{ border: 'none', cursor: 'pointer', background: '#059669' }}
+                >
+                  <span>Mon planning</span>
+                  <span>→</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="hc-btn hc-btn-primary hc-btn-book"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  <span>S'inscrire pour réserver</span>
+                  <span>→</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="hc-btn hc-btn-secondary hc-btn-contact"
@@ -196,7 +227,7 @@ export const ProviderProfile: React.FC = () => {
                 <div className="hc-panel-section">
                   <h2 className="hc-panel-title">Spécialités & Domaines d'intervention</h2>
                   <div className="hc-prov-spec-chips">
-                    {provider.specialties.map((spec, i) => (
+                    {(provider.specialties ?? []).map((spec, i) => (
                       <span key={i} className="hc-spec-chip">
                         ✓ {spec}
                       </span>
@@ -350,12 +381,34 @@ export const ProviderProfile: React.FC = () => {
                 </div>
               </div>
 
-              <a
-                href={`/booking/new?providerId=${provider.id}`}
-                className="hc-btn hc-btn-primary hc-w-full hc-book-now-btn"
-              >
-                Réserver avec {provider.name}
-              </a>
+              {currentUser?.role === 'client' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/booking/new?providerId=${provider.id}`)}
+                  className="hc-btn hc-btn-primary hc-w-full hc-book-now-btn"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  Réserver avec {provider.name}
+                </button>
+              ) : currentUser?.role === 'prestataire' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/provider/planning')}
+                  className="hc-btn hc-btn-primary hc-w-full hc-book-now-btn"
+                  style={{ border: 'none', cursor: 'pointer', background: '#059669' }}
+                >
+                  Accéder à mon planning
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="hc-btn hc-btn-primary hc-w-full hc-book-now-btn"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  Créer un compte pour réserver
+                </button>
+              )}
 
               <p className="hc-booking-fineprint">
                 Devis gratuit sans engagement. Annulation sans frais jusqu'à 2 heures avant l'intervention.

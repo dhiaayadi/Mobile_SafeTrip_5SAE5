@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { NotificationItem } from '../../types';
 import './NotificationCenter.css';
 
@@ -7,6 +8,7 @@ interface ExtendedNotification extends NotificationItem {
 }
 
 export const NotificationCenter: React.FC = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'all' | 'bookings' | 'payments' | 'reviews' | 'system'>('all');
 
   const [notifications, setNotifications] = useState<ExtendedNotification[]>([
@@ -97,7 +99,14 @@ export const NotificationCenter: React.FC = () => {
   // Filter based on active tab
   const filteredNotifications = notifications.filter((n) => {
     if (activeTab === 'all') return true;
-    return n.category === activeTab;
+    return (
+      n.category === activeTab ||
+      n.type === activeTab ||
+      (activeTab === 'bookings' && (n.category === 'bookings' || n.type === 'booking')) ||
+      (activeTab === 'payments' && (n.category === 'payments' || n.type === 'payment')) ||
+      (activeTab === 'reviews' && (n.category === 'reviews' || n.type === 'review')) ||
+      (activeTab === 'system' && (n.category === 'system' || n.type === 'system'))
+    );
   });
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
@@ -105,10 +114,13 @@ export const NotificationCenter: React.FC = () => {
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case 'bookings':
+      case 'booking':
         return '📅';
       case 'payments':
+      case 'payment':
         return '💳';
       case 'reviews':
+      case 'review':
         return '⭐';
       case 'system':
       default:
@@ -160,7 +172,7 @@ export const NotificationCenter: React.FC = () => {
         >
           Réservations
           <span className="tab-count-badge">
-            {notifications.filter((n) => n.category === 'bookings').length}
+            {notifications.filter((n) => n.category === 'bookings' || n.type === 'booking').length}
           </span>
         </button>
         <button
@@ -169,7 +181,7 @@ export const NotificationCenter: React.FC = () => {
         >
           Paiements
           <span className="tab-count-badge">
-            {notifications.filter((n) => n.category === 'payments').length}
+            {notifications.filter((n) => n.category === 'payments' || n.type === 'payment').length}
           </span>
         </button>
         <button
@@ -178,7 +190,7 @@ export const NotificationCenter: React.FC = () => {
         >
           Avis
           <span className="tab-count-badge">
-            {notifications.filter((n) => n.category === 'reviews').length}
+            {notifications.filter((n) => n.category === 'reviews' || n.type === 'review').length}
           </span>
         </button>
         <button
@@ -187,7 +199,7 @@ export const NotificationCenter: React.FC = () => {
         >
           Système
           <span className="tab-count-badge">
-            {notifications.filter((n) => n.category === 'system').length}
+            {notifications.filter((n) => n.category === 'system' || n.type === 'system').length}
           </span>
         </button>
       </div>
@@ -215,7 +227,7 @@ export const NotificationCenter: React.FC = () => {
                     onClick={() => toggleReadStatus(item.id)}
                   >
                     <div className={`notification-icon-wrapper ${item.category}`}>
-                      {getCategoryIcon(item.category)}
+                      {getCategoryIcon(item.category || item.type || 'system')}
                     </div>
 
                     <div className="notification-content">
@@ -234,7 +246,7 @@ export const NotificationCenter: React.FC = () => {
                             className="notif-action-link"
                             onClick={(e) => {
                               e.stopPropagation();
-                              alert(`Navigation vers : ${item.link}`);
+                              navigate(item.link || '/');
                             }}
                           >
                             Consulter les détails →

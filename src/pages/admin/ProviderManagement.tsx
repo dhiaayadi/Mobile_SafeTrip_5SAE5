@@ -193,11 +193,11 @@ export const ProviderManagement: React.FC = () => {
   // Filtering
   const filteredProviders = providers.filter((p) => {
     const matchesSearch =
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.name ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.specialty ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.email.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
-    const matchesSpecialty = specialtyFilter === 'all' || p.specialty.includes(specialtyFilter);
+    const matchesSpecialty = specialtyFilter === 'all' || (p.specialty ?? '').includes(specialtyFilter);
 
     return matchesSearch && matchesStatus && matchesSpecialty;
   });
@@ -213,16 +213,16 @@ export const ProviderManagement: React.FC = () => {
 
   // Document action handlers
   const handleApproveDoc = (docId: string) => {
-    if (!selectedProvider) return;
+    if (!selectedProvider || !Array.isArray(selectedProvider.documents)) return;
 
-    const updatedDocs = selectedProvider.documents.map((d) =>
+    const updatedDocs = (selectedProvider.documents as any[]).map((d: any) =>
       d.id === docId ? { ...d, status: 'approved' as const } : d
     );
     const updatedProv = {
       ...selectedProvider,
       documents: updatedDocs,
-      isVerified: updatedDocs.every((d) => d.status === 'approved'),
-      status: updatedDocs.every((d) => d.status === 'approved')
+      isVerified: updatedDocs.every((d: any) => d.status === 'approved'),
+      status: updatedDocs.every((d: any) => d.status === 'approved')
         ? ('verified' as const)
         : selectedProvider.status,
       trustScore: Math.min(100, selectedProvider.trustScore + 15),
@@ -233,9 +233,9 @@ export const ProviderManagement: React.FC = () => {
   };
 
   const handleRejectDoc = (docId: string) => {
-    if (!selectedProvider) return;
+    if (!selectedProvider || !Array.isArray(selectedProvider.documents)) return;
 
-    const updatedDocs = selectedProvider.documents.map((d) =>
+    const updatedDocs = (selectedProvider.documents as any[]).map((d: any) =>
       d.id === docId ? { ...d, status: 'rejected' as const } : d
     );
     const updatedProv = {
@@ -270,6 +270,8 @@ export const ProviderManagement: React.FC = () => {
       case 'rejected':
       case 'suspended':
         return <span className="pm-status-badge rejected">✕ Rejeté</span>;
+      default:
+        return null;
     }
   };
 
@@ -509,7 +511,8 @@ export const ProviderManagement: React.FC = () => {
               </p>
 
               <div className="pm-docs-grid">
-                {selectedProvider.documents.map((doc: ProviderDocument) => (
+                {Array.isArray(selectedProvider.documents) &&
+                  (selectedProvider.documents as ProviderDocument[]).map((doc: ProviderDocument) => (
                   <div key={doc.id} className="pm-doc-card">
                     <div>
                       <div className="doc-info-title">

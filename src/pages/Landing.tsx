@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../App';
 import './Landing.css';
 import type { ServiceCategory } from '../types';
 
@@ -14,6 +16,8 @@ interface Testimonial {
 }
 
 export const Landing: React.FC = () => {
+  const navigate = useNavigate();
+  const { user: currentUser } = useContext(AuthContext);
   const [activeTestimonial, setActiveTestimonial] = useState(0);
 
   const categories: ServiceCategory[] = [
@@ -171,10 +175,47 @@ export const Landing: React.FC = () => {
             </p>
 
             <div className="hero-buttons">
-              <a href="/booking/new" className="hc-btn hc-btn-primary hero-btn-main">
-                <span>Réserver un service</span>
-                <span className="hero-btn-arrow">→</span>
-              </a>
+              {currentUser?.role === 'client' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/booking/new')}
+                  className="hc-btn hc-btn-primary hero-btn-main"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  <span>Réserver un service</span>
+                  <span className="hero-btn-arrow">→</span>
+                </button>
+              ) : currentUser?.role === 'prestataire' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/provider/dashboard')}
+                  className="hc-btn hc-btn-primary hero-btn-main"
+                  style={{ border: 'none', cursor: 'pointer', background: '#059669' }}
+                >
+                  <span>Accéder à mon Espace Pro</span>
+                  <span className="hero-btn-arrow">→</span>
+                </button>
+              ) : currentUser?.role === 'admin' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/admin')}
+                  className="hc-btn hc-btn-primary hero-btn-main"
+                  style={{ border: 'none', cursor: 'pointer', background: '#7C3AED' }}
+                >
+                  <span>Console Administrateur</span>
+                  <span className="hero-btn-arrow">→</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="hc-btn hc-btn-primary hero-btn-main"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  <span>Créer un compte</span>
+                  <span className="hero-btn-arrow">→</span>
+                </button>
+              )}
               <a href="#how-it-works" className="hc-btn hc-btn-secondary hero-btn-sub">
                 <span>Découvrir le fonctionnement</span>
               </a>
@@ -237,10 +278,21 @@ export const Landing: React.FC = () => {
 
           <div className="categories-grid">
             {categories.map((cat) => (
-              <a
+              <div
                 key={cat.id}
-                href={`/booking/new?category=${cat.id}`}
+                onClick={() => {
+                  if (currentUser?.role === 'client') {
+                    navigate(`/booking/new?category=${cat.id}`);
+                  } else if (currentUser?.role === 'prestataire') {
+                    navigate('/provider/requests');
+                  } else if (currentUser?.role === 'admin') {
+                    navigate('/admin');
+                  } else {
+                    navigate('/register');
+                  }
+                }}
                 className="category-card"
+                style={{ cursor: 'pointer' }}
               >
                 <div className="category-top">
                   <div className="category-emoji-frame">{cat.icon}</div>
@@ -249,10 +301,16 @@ export const Landing: React.FC = () => {
                 <h3 className="category-name">{cat.name}</h3>
                 <p className="category-desc">{cat.description}</p>
                 <div className="category-link-text">
-                  <span>Réserver ce service</span>
+                  <span>
+                    {currentUser?.role === 'client'
+                      ? 'Réserver ce service'
+                      : currentUser?.role === 'prestataire'
+                      ? 'Voir les demandes pro'
+                      : 'Créer un compte pour réserver'}
+                  </span>
                   <span className="cat-arrow">→</span>
                 </div>
-              </a>
+              </div>
             ))}
           </div>
         </div>
@@ -351,12 +409,53 @@ export const Landing: React.FC = () => {
               </p>
             </div>
             <div className="cta-banner-actions">
-              <a href="/booking/new" className="hc-btn hc-btn-white">
-                Faire une demande
-              </a>
-              <a href="/register" className="hc-btn hc-btn-outline-white">
-                Devenir prestataire
-              </a>
+              {currentUser?.role === 'client' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/booking/new')}
+                  className="hc-btn hc-btn-white"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  Faire une demande
+                </button>
+              ) : currentUser?.role === 'prestataire' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/provider/dashboard')}
+                  className="hc-btn hc-btn-white"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  Mon Espace Pro
+                </button>
+              ) : currentUser?.role === 'admin' ? (
+                <button
+                  type="button"
+                  onClick={() => navigate('/admin')}
+                  className="hc-btn hc-btn-white"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  Console Admin
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="hc-btn hc-btn-white"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                >
+                  Créer un compte client
+                </button>
+              )}
+              {!currentUser && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="hc-btn hc-btn-outline-white"
+                  style={{ cursor: 'pointer' }}
+                >
+                  Devenir prestataire
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './ProviderDashboard.css';
 
 interface IncomingRequest {
@@ -31,6 +32,7 @@ interface ProviderReview {
 }
 
 export const ProviderDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [isOnline, setIsOnline] = useState<boolean>(true);
 
   // Incoming requests
@@ -109,7 +111,7 @@ export const ProviderDashboard: React.FC = () => {
 
   const handleAcceptRequest = (id: string) => {
     setRequests((prev) => prev.filter((r) => r.id !== id));
-    alert('Demande acceptée ! Le rendez-vous est ajouté à votre planning.');
+    navigate('/provider/dashboard');
   };
 
   const handleDeclineRequest = (id: string) => {
@@ -323,16 +325,25 @@ export const ProviderDashboard: React.FC = () => {
 
                   {mis.status === 'in_progress' && (
                     <div style={{ marginTop: '10px', display: 'flex', gap: '8px' }}>
-                      <button
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mis.address)}`}
+                        target="_blank"
+                        rel="noreferrer"
                         className="table-action-btn"
-                        style={{ background: '#2563EB', color: '#FFFFFF' }}
-                        onClick={() => alert('Ouverture du GPS / Trajet')}
+                        style={{ background: '#059669', color: '#FFFFFF', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                       >
-                        🗺️ Trajet GPS
-                      </button>
+                        🗺️ Itinéraire GPS
+                      </a>
                       <button
                         className="table-action-btn"
-                        onClick={() => alert('Mission déclarée comme achevée')}
+                        onClick={() => {
+                          setTodayMissions((prev) =>
+                            prev.map((m) =>
+                              m.id === mis.id ? { ...m, status: 'completed' as const } : m
+                            )
+                          );
+                          alert('Mission déclarée comme achevée');
+                        }}
                       >
                         Valider la fin de mission
                       </button>

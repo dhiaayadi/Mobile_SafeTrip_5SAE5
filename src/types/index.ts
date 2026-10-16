@@ -1,5 +1,5 @@
 // ===== USER & AUTH =====
-export type UserRole = 'client' | 'prestataire' | 'admin';
+export type UserRole = 'client' | 'prestataire' | 'admin' | 'provider';
 
 export interface Address {
   street: string;
@@ -18,17 +18,17 @@ export interface UserNotificationPreferences {
 export interface User {
   id: string;
   name?: string;
-  firstName: string;
-  lastName: string;
+  firstName?: string;
+  lastName?: string;
   email: string;
   phone: string;
   role: UserRole;
   avatar?: string;
   avatarUrl?: string;
-  isVerified: boolean;
+  isVerified?: boolean;
   address?: Address;
   notifications?: UserNotificationPreferences;
-  createdAt: string;
+  createdAt?: string;
 }
 
 // ===== PROVIDER =====
@@ -41,12 +41,15 @@ export interface ProviderDocumentStatus {
 
 export interface ProviderDocument {
   id: string;
-  type: 'identity' | 'insurance' | 'diploma' | 'certification' | 'kbis';
-  name: string;
-  url: string;
+  type: 'identity' | 'insurance' | 'diploma' | 'certification' | 'kbis' | string;
+  name?: string;
+  title?: string;
+  url?: string;
   status: 'pending' | 'approved' | 'rejected';
-  uploadedAt: string;
+  uploadedAt?: string;
+  submittedAt?: string;
   reviewedAt?: string;
+  notes?: string;
 }
 
 export interface ProviderWorkingDay {
@@ -59,21 +62,24 @@ export interface Provider extends User {
   businessName?: string;
   title?: string;
   bio?: string;
-  specialties: string[];
+  specialties?: string[];
+  specialty?: string;
   hourlyRate: number;
   rating: number;
   reviewsCount: number;
   trustScore: number;
-  responseTime: string;
+  responseTime?: string;
   completedJobs: number;
-  verified: boolean;
+  verified?: boolean;
   badges: string[];
-  documents?: ProviderDocumentStatus;
+  status?: 'verified' | 'pending' | 'rejected' | 'suspended';
+  avatar?: string;
+  location?: Location | string | any;
+  documents?: ProviderDocumentStatus | any[];
   providerDocuments?: ProviderDocument[];
   workingHours?: Record<string, ProviderWorkingDay>;
   reviews?: Review[];
   distance?: string;
-  location?: Location;
 }
 
 // ===== LOCATION =====
@@ -147,7 +153,7 @@ export interface ServiceRequest {
 
 export interface Booking {
   id: string;
-  referenceNumber: string;
+  referenceNumber?: string;
   status: BookingStatus;
   serviceCategory: string;
   serviceIcon?: string;
@@ -177,11 +183,31 @@ export interface Booking {
   timeline: BookingTimelineStep[];
   address: string;
   notes?: string;
+
+  // Convenience/legacy flat fields used in some components
+  serviceTitle?: string;
+  category?: string;
+  clientId?: string;
+  clientName?: string;
+  clientAvatar?: string;
+  clientPhone?: string;
+  providerId?: string;
+  providerName?: string;
+  providerAvatar?: string;
+  providerPhone?: string;
+  providerSpecialty?: string;
+  date?: string;
+  time?: string;
+  amount?: number;
+  commission?: number;
+  total?: number;
+  durationHours?: number;
+  etaMinutes?: number;
 }
 
 // ===== PAYMENT =====
 export type PaymentStatus = 'pending' | 'held' | 'released' | 'refunded';
-export type PaymentMethodType = 'card' | 'paypal' | 'mobile_money';
+export type PaymentMethodType = 'card' | 'credit_card' | 'paypal' | 'mobile_money';
 
 export interface Payment {
   id: string;
@@ -219,6 +245,7 @@ export interface ChatMessage {
   senderRole: UserRole | 'system';
   content: string;
   type: 'text' | 'image' | 'system';
+  imageUrl?: string;
   timestamp: string;
   isRead: boolean;
 }
@@ -232,31 +259,43 @@ export interface NotificationItem {
   userId?: string;
   title: string;
   message: string;
-  type: NotificationType;
+  type?: NotificationType;
+  category?: NotificationType | string;
+  timestamp?: string;
   isRead: boolean;
-  createdAt: string;
+  createdAt?: string;
   link?: string;
   icon?: string;
 }
 
 // ===== DISPUTE =====
-export type DisputeStatus = 'open' | 'investigating' | 'resolved' | 'closed';
+export type DisputeStatus = 'open' | 'investigating' | 'in_investigation' | 'resolved' | 'closed';
 
 export interface DisputeItem {
   id: string;
   bookingId: string;
   bookingRef?: string;
-  reportedBy: string;
+  serviceTitle?: string;
+  reportedBy: any;
   reporterName?: string;
   reporterRole?: UserRole;
+  accusedParty?: {
+    id: string;
+    name: string;
+    role: string;
+    avatar?: string;
+  };
   reason: string;
   description: string;
   status: DisputeStatus;
-  resolution?: string;
+  resolution?: any;
   amount?: number;
+  disputedAmount?: number;
   category?: string;
   photos?: string[];
+  evidenceUrls?: string[];
   createdAt: string;
+  updatedAt?: string;
   resolvedAt?: string;
   timeline?: {
     date: string;

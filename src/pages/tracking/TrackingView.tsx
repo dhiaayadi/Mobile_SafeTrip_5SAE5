@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { Booking, BookingStatus } from '../../types';
+import { useNavigate } from 'react-router-dom';
 import './TrackingView.css';
 
 interface TimelineEvent {
@@ -10,6 +10,7 @@ interface TimelineEvent {
 }
 
 export const TrackingView: React.FC = () => {
+  const navigate = useNavigate();
   // Current step in the service lifecycle
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(1);
   const [etaMinutes, setEtaMinutes] = useState<number>(12);
@@ -18,7 +19,7 @@ export const TrackingView: React.FC = () => {
   const [cancelReason, setCancelReason] = useState<string>('');
 
   // Mock booking data
-  const booking: Booking = {
+  const booking: any = {
     id: 'HC-2026-8942',
     serviceTitle: 'Réparation de fuite d’eau cuisine',
     category: 'Plomberie',
@@ -120,7 +121,18 @@ export const TrackingView: React.FC = () => {
             const isActive = idx === currentStepIndex;
 
             return (
-              <div key={step.key} className="progress-step-item">
+              <div
+                key={step.key}
+                className="progress-step-item"
+                style={{ cursor: 'pointer' }}
+                onClick={() => {
+                  setCurrentStepIndex(idx);
+                  if (idx === 4) {
+                    navigate(`/payment/${booking.id}`);
+                  }
+                }}
+                title={idx === 4 ? 'Cliquer pour terminer et passer au paiement' : step.label}
+              >
                 <div
                   className={`step-node ${isCompleted ? 'completed' : ''} ${
                     isActive ? 'active' : ''
@@ -285,18 +297,36 @@ export const TrackingView: React.FC = () => {
               </button>
               <button
                 className="btn-secondary-action"
-                onClick={() => alert('Redirection vers la messagerie en direct...')}
+                onClick={() => navigate('/chat/HC-2026-8942')}
               >
                 💬 Message
               </button>
             </div>
 
-            <button
-              className="btn-cancel-action"
-              onClick={() => setShowCancelModal(true)}
-            >
-              Annuler la réservation
-            </button>
+            {currentStepIndex === 4 ? (
+              <div style={{ marginTop: '16px', padding: '14px', background: '#ECFDF5', border: '2px solid #10B981', borderRadius: '10px', textAlign: 'center' }}>
+                <div style={{ fontWeight: 700, color: '#065F46', marginBottom: '6px', fontSize: '1rem' }}>
+                  🎉 Mission terminée !
+                </div>
+                <p style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#047857' }}>
+                  L'intervention a été complétée. Procédez au paiement pour débloquer les fonds sous séquestre.
+                </p>
+                <button
+                  className="btn-primary-action"
+                  style={{ background: '#059669', borderColor: '#059669', width: '100%', padding: '12px', fontWeight: 700, fontSize: '0.95rem' }}
+                  onClick={() => navigate(`/payment/${booking.id}`)}
+                >
+                  💳 Payer maintenant ({booking.total.toFixed(2)} €) →
+                </button>
+              </div>
+            ) : (
+              <button
+                className="btn-cancel-action"
+                onClick={() => setShowCancelModal(true)}
+              >
+                Annuler la réservation
+              </button>
+            )}
           </div>
 
           {/* Side Timeline */}
@@ -332,12 +362,19 @@ export const TrackingView: React.FC = () => {
               key={st.key}
               className="sim-btn"
               style={{
-                backgroundColor: currentStepIndex === i ? '#2563EB' : '#FFFFFF',
+                backgroundColor: currentStepIndex === i ? (i === 4 ? '#059669' : '#2563EB') : '#FFFFFF',
                 color: currentStepIndex === i ? '#FFFFFF' : '#374151',
+                borderColor: i === 4 ? '#059669' : undefined,
+                fontWeight: i === 4 ? 700 : undefined,
               }}
-              onClick={() => setCurrentStepIndex(i)}
+              onClick={() => {
+                setCurrentStepIndex(i);
+                if (i === 4) {
+                  navigate(`/payment/${booking.id}`);
+                }
+              }}
             >
-              Étape {i + 1} : {st.label}
+              Étape {i + 1} : {st.label} {i === 4 ? '💳' : ''}
             </button>
           ))}
         </div>
@@ -442,6 +479,7 @@ export const TrackingView: React.FC = () => {
                 onClick={() => {
                   alert('Votre réservation a été annulée. Un remboursement a été initié.');
                   setShowCancelModal(false);
+                  navigate('/bookings');
                 }}
               >
                 Confirmer l'annulation

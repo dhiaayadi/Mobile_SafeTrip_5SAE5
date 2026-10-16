@@ -10,6 +10,7 @@ interface FormErrors {
 }
 
 export const Login: React.FC = () => {
+  const [selectedRole, setSelectedRole] = useState<'client' | 'prestataire' | 'admin'>('client');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -19,6 +20,13 @@ export const Login: React.FC = () => {
   const [isSubmittedSuccess, setIsSubmittedSuccess] = useState(false);
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  const handleRoleChange = (newRole: 'client' | 'prestataire' | 'admin') => {
+    setSelectedRole(newRole);
+    setErrors({});
+    setEmail('');
+    setPassword('');
+  };
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {};
@@ -39,35 +47,52 @@ export const Login: React.FC = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
 
     setIsLoading(true);
     setErrors({});
 
-    // Mock authentication with role detection
-    setTimeout(() => {
-      setIsLoading(false);
-      if (email === 'erreur@test.fr') {
-        setErrors({ general: 'Identifiants incorrects. Veuillez réessayer.' });
-      } else {
-        // Detect role from email
-        let role = 'client';
-        if (email.includes('admin')) role = 'admin';
-        else if (email.includes('pro') || email.includes('prestataire')) role = 'prestataire';
+    try {
+      const response = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+          role: selectedRole,
+        }),
+      });
 
-        login(role);
-        setIsSubmittedSuccess(true);
+      const data = await response.json();
 
-        // Redirect after short delay
-        setTimeout(() => {
-          if (role === 'admin') navigate('/admin');
-          else if (role === 'prestataire') navigate('/provider/dashboard');
-          else navigate('/dashboard');
-        }, 1200);
+      if (!response.ok) {
+        setErrors({ general: data.error || 'Identifiants incorrects. Veuillez réessayer.' });
+        setIsLoading(false);
+        return;
       }
-    }, 1000);
+
+      // Store JWT token
+      localStorage.setItem('homecare_token', data.token);
+      localStorage.setItem('homecare_active_user', JSON.stringify(data.user));
+
+      // Login through context
+      login(data.user.role, data.user);
+      setIsLoading(false);
+      setIsSubmittedSuccess(true);
+
+      // Redirect to the user's space
+      setTimeout(() => {
+        if (data.user.role === 'admin') navigate('/admin');
+        else if (data.user.role === 'prestataire') navigate('/provider/dashboard');
+        else navigate('/dashboard');
+      }, 800);
+
+    } catch (err) {
+      setIsLoading(false);
+      setErrors({ general: 'Erreur de connexion au serveur. Vérifiez que le backend est lancé.' });
+    }
   };
 
   const handleOAuthLogin = (provider: 'Google' | 'Facebook') => {
@@ -85,7 +110,7 @@ export const Login: React.FC = () => {
           </a>
           <h1 className="hc-auth-title">Bon retour parmi nous</h1>
           <p className="hc-auth-subtitle">
-            Accédez à vos réservations, messages et devis en un instant.
+            Accédez à votre espace dédié selon votre rôle.
           </p>
         </div>
 
@@ -94,14 +119,58 @@ export const Login: React.FC = () => {
             <div className="hc-success-icon">✓</div>
             <h2 className="hc-success-title">Connexion réussie !</h2>
             <p className="hc-success-text">
-              Bienvenue sur votre espace HomeCare. Redirection en cours...
+              {selectedRole === 'admin'
+                ? 'Bienvenue sur la console Administrateur. Redirection...'
+                : selectedRole === 'prestataire'
+                ? 'Bienvenue sur votre Espace Prestataire Pro. Redirection...'
+                : 'Bienvenue sur votre Espace Client. Redirection...'}
             </p>
-            <a href="/bookings" className="hc-btn hc-btn-primary hc-w-full">
-              Accéder à mes réservations
-            </a>
+            <button
+              type="button"
+              className="hc-btn hc-btn-primary hc-w-full"
+              onClick={() => {
+                if (selectedRole === 'admin') navigate('/admin');
+                else if (selectedRole === 'prestataire') navigate('/provider/dashboard');
+                else navigate('/dashboard');
+              }}
+            >
+              {selectedRole === 'admin'
+                ? 'Accéder à la console Admin →'
+                : selectedRole === 'prestataire'
+                ? 'Accéder à mon espace Prestataire →'
+                : 'Accéder à mon espace Client →'}
+            </button>
           </div>
         ) : (
           <div className="hc-auth-card">
+            {/* Role Profile Selector */}
+            <div className="hc-login-role-tabs">
+              <button
+                type="button"
+                className={`hc-login-role-tab ${selectedRole === 'client' ? 'active client' : ''}`}
+                onClick={() => handleRoleChange('client')}
+              >
+                <span className="hc-role-tab-icon">🏠</span>
+                <span className="hc-role-tab-label">Client</span>
+              </button>
+              <button
+                type="button"
+                className={`hc-login-role-tab ${selectedRole === 'prestataire' ? 'active pro' : ''}`}
+                onClick={() => handleRoleChange('prestataire')}
+              >
+                <span className="hc-role-tab-icon">🔧</span>
+                <span className="hc-role-tab-label">Prestataire</span>
+              </button>
+              <button
+                type="button"
+                className={`hc-login-role-tab ${selectedRole === 'admin' ? 'active admin' : ''}`}
+                onClick={() => handleRoleChange('admin')}
+              >
+                <span className="hc-role-tab-icon">🛡️</span>
+                <span className="hc-role-tab-label">Admin</span>
+              </button>
+            </div>
+
             {errors.general && (
               <div className="hc-alert hc-alert-danger">
                 <span className="hc-alert-icon">⚠️</span>

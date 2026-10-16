@@ -1,28 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../App';
 import './UserProfile.css';
 import type { User } from '../../types';
 
+const API_URL = 'http://localhost:5000/api';
+
 export const UserProfile: React.FC = () => {
-  const [user, setUser] = useState<User>({
-    id: 'usr-1049',
-    name: 'Alexandre Mercier',
-    email: 'alexandre.mercier@example.com',
-    phone: '06 45 89 12 30',
-    role: 'client',
-    avatarUrl: '👨‍💼',
+  const navigate = useNavigate();
+  const { user: currentUser, logout } = useContext(AuthContext);
+
+  const [user, setUser] = useState<User>(() => ({
+    id: currentUser?.id || '',
+    name: currentUser?.name || `${currentUser?.firstName || ''} ${currentUser?.lastName || ''}`.trim(),
+    email: currentUser?.email || '',
+    phone: currentUser?.phone || '',
+    role: currentUser?.role || 'client',
+    avatarUrl: currentUser?.avatar || '👨‍💼',
     address: {
-      street: '28 Rue de la Paix',
-      city: 'Paris',
-      postalCode: '75002',
-      country: 'France'
+      street: '',
+      city: '',
+      postalCode: '',
+      country: 'Tunisie'
     },
     notifications: {
       push: true,
       email: true,
       sms: false
     },
-    createdAt: '12 Janvier 2024'
-  });
+    createdAt: currentUser?.createdAt || ''
+  }));
 
   // Edit avatar state
   const [avatarEmoji, setAvatarEmoji] = useState(user.avatarUrl || '👨‍💼');
@@ -42,6 +49,7 @@ export const UserProfile: React.FC = () => {
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const [passwordLoading, setPasswordLoading] = useState(false);
 
   // Notification toggles
   const [pushNotif, setPushNotif] = useState(user.notifications?.push ?? true);
@@ -50,39 +58,155 @@ export const UserProfile: React.FC = () => {
 
   // Profile save feedback
   const [profileSaved, setProfileSaved] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState('');
 
   // Delete modal state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmationInput, setDeleteConfirmationInput] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Loading state for initial fetch
+  const [pageLoading, setPageLoading] = useState(true);
 
   const avatarChoices = ['👨‍💼', '👩‍💼', '👨‍🔧', '👩‍🔧', '🧑‍💻', '👩‍🎨', '🧔', '👱‍♀️', '🧑', '🏡'];
 
-  const handleSaveProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    setUser({
-      ...user,
-      name,
-      email,
-      phone,
-      avatarUrl: avatarEmoji,
-      address: {
-        street,
-        city,
-        postalCode,
-        country: 'France'
-      },
-      notifications: {
-        push: pushNotif,
-        email: emailNotif,
-        sms: smsNotif
-      }
-    });
+  // Fetch profile from API on mount
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem('homecare_token');
+        if (!token) {
+          setPageLoading(false);
+          return;
+        }
 
-    setProfileSaved(true);
-    setTimeout(() => setProfileSaved(false), 3000);
+        const response = await fetch(`${API_URL}/profile`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          setPageLoading(false);
+          return;
+        }
+
+        const data = await response.json();
+        const profile = data.profile;
+
+        if (profile) {
+          const formattedDate = profile.createdAt
+            ? new Date(profile.createdAt).toLocaleDateString('fr-FR', {
+                day: 'numeric', month: 'long', year: 'numeric'
+              })
+            : '';
+
+          const loadedUser: User = {
+            id: profile.id,
+            name: profile.name || `${profile.firstName || ''} ${profile.lastName || ''}`.trim(),
+            email: profile.email || '',
+            phone: profile.phone || '',
+            role: profile.role || 'client',
+            avatarUrl: profile.avatarUrl || profile.avatar || '👨‍💼',
+            address: {
+              street: profile.address?.street || '',
+              city: profile.address?.city || '',
+              postalCode: profile.address?.postalCode || '',
+              country: profile.address?.country || 'Tunisie',
+            },
+            notifications: {
+              push: profile.notifications?.push ?? true,
+              email: profile.notifications?.email ?? true,
+              sms: profile.notifications?.sms ?? false,
+            },
+            createdAt: formattedDate,
+          };
+
+          setUser(loadedUser);
+          setName(loadedUser.name);
+          setEmail(loadedUser.email);
+          setPhone(loadedUser.phone || '');
+          setStreet(loadedUser.address?.street || '');
+          setCity(loadedUser.address?.city || '');
+          setPostalCode(loadedUser.address?.postalCode || '');
+          setAvatarEmoji(loadedUser.avatarUrl || '👨‍💼');
+          setPushNotif(loadedUser.notifications?.push ?? true);
+          setEmailNotif(loadedUser.notifications?.email ?? true);
+          setSmsNotif(loadedUser.notifications?.sms ?? false);
+        }
+      } catch (err) {
+        console.error('Fetch profile error:', err);
+      } finally {
+        setPageLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileLoading(true);
+    setProfileError('');
+
+    try {
+      const token = localStorage.getItem('homecare_token');
+      const response = await fetch(`${API_URL}/profile`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          avatarUrl: avatarEmoji,
+          address: {
+            street,
+            city,
+            postalCode,
+            country: 'Tunisie',
+          },
+          notifications: {
+            push: pushNotif,
+            email: emailNotif,
+            sms: smsNotif,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Erreur lors de la sauvegarde');
+      }
+
+      const data = await response.json();
+
+      // Update local state
+      setUser({
+        ...user,
+        name,
+        email,
+        phone,
+        avatarUrl: avatarEmoji,
+        address: { street, city, postalCode, country: 'Tunisie' },
+        notifications: { push: pushNotif, email: emailNotif, sms: smsNotif },
+      });
+
+      setProfileSaved(true);
+      setTimeout(() => setProfileSaved(false), 3000);
+    } catch (err: any) {
+      console.error('Save profile error:', err);
+      setProfileError(err.message || 'Erreur de sauvegarde');
+    } finally {
+      setProfileLoading(false);
+    }
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError('');
     setPasswordSuccess(false);
@@ -100,21 +224,89 @@ export const UserProfile: React.FC = () => {
       return;
     }
 
-    setPasswordSuccess(true);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmNewPassword('');
-    setTimeout(() => setPasswordSuccess(false), 4000);
-  };
+    setPasswordLoading(true);
 
-  const handleDeleteAccount = () => {
-    if (deleteConfirmationInput.toLowerCase() === 'supprimer') {
-      alert('Votre compte a été supprimé. Vous allez être redirigé vers l’accueil.');
-      setShowDeleteModal(false);
-    } else {
-      alert('Veuillez taper "SUPPRIMER" pour confirmer.');
+    try {
+      const token = localStorage.getItem('homecare_token');
+      const response = await fetch(`${API_URL}/auth/change-password`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Erreur lors du changement de mot de passe');
+      }
+
+      setPasswordSuccess(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setTimeout(() => setPasswordSuccess(false), 4000);
+    } catch (err: any) {
+      console.error('Change password error:', err);
+      setPasswordError(err.message || 'Erreur lors du changement de mot de passe');
+    } finally {
+      setPasswordLoading(false);
     }
   };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmationInput.toLowerCase() !== 'supprimer') {
+      alert('Veuillez taper "SUPPRIMER" pour confirmer.');
+      return;
+    }
+
+    setDeleteLoading(true);
+
+    try {
+      const token = localStorage.getItem('homecare_token');
+      const response = await fetch(`${API_URL}/profile`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ confirmation: deleteConfirmationInput }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Erreur lors de la suppression');
+      }
+
+      alert('Votre compte a été supprimé. Vous allez être redirigé vers l\'accueil.');
+      localStorage.removeItem('homecare_token');
+      localStorage.removeItem('homecare_user');
+      setShowDeleteModal(false);
+      logout();
+    } catch (err: any) {
+      console.error('Delete account error:', err);
+      alert('Erreur: ' + (err.message || 'Impossible de supprimer le compte'));
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  if (pageLoading) {
+    return (
+      <div className="hc-profile-page">
+        <div className="hc-profile-container">
+          <div style={{ textAlign: 'center', padding: '60px 20px', color: '#6B7280' }}>
+            <div style={{ fontSize: '2rem', marginBottom: '12px' }}>⏳</div>
+            <p>Chargement du profil...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="hc-profile-page">
@@ -134,6 +326,13 @@ export const UserProfile: React.FC = () => {
           <div className="hc-toast-banner">
             <span className="hc-toast-icon">✓</span>
             <span>Vos informations ont été enregistrées avec succès !</span>
+          </div>
+        )}
+
+        {profileError && (
+          <div className="hc-toast-banner" style={{ background: '#FEF2F2', borderColor: '#FECACA', color: '#DC2626' }}>
+            <span className="hc-toast-icon">⚠️</span>
+            <span>{profileError}</span>
           </div>
         )}
 
@@ -196,16 +395,26 @@ export const UserProfile: React.FC = () => {
               <h3 className="hc-card-mini-title">Accès Rapide</h3>
               <ul className="hc-quick-links-list">
                 <li>
-                  <a href="/bookings" className="hc-quick-link">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/bookings')}
+                    className="hc-quick-link"
+                    style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', padding: 0 }}
+                  >
                     <span>📅 Mes Réservations</span>
                     <span className="hc-quick-arrow">→</span>
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/booking/new" className="hc-quick-link">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/booking/new')}
+                    className="hc-quick-link"
+                    style={{ background: 'none', border: 'none', width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', padding: 0 }}
+                  >
                     <span>➕ Nouvelle Intervention</span>
                     <span className="hc-quick-arrow">→</span>
-                  </a>
+                  </button>
                 </li>
               </ul>
             </div>
@@ -292,8 +501,8 @@ export const UserProfile: React.FC = () => {
                 </div>
 
                 <div className="hc-form-actions">
-                  <button type="submit" className="hc-btn hc-btn-primary">
-                    Enregistrer les modifications
+                  <button type="submit" className="hc-btn hc-btn-primary" disabled={profileLoading}>
+                    {profileLoading ? '⏳ Enregistrement...' : 'Enregistrer les modifications'}
                   </button>
                 </div>
               </form>
@@ -356,8 +565,8 @@ export const UserProfile: React.FC = () => {
                 </div>
 
                 <div className="hc-form-actions">
-                  <button type="submit" className="hc-btn hc-btn-secondary">
-                    Mettre à jour le mot de passe
+                  <button type="submit" className="hc-btn hc-btn-secondary" disabled={passwordLoading}>
+                    {passwordLoading ? '⏳ Mise à jour...' : 'Mettre à jour le mot de passe'}
                   </button>
                 </div>
               </form>
@@ -477,8 +686,9 @@ export const UserProfile: React.FC = () => {
                   type="button"
                   className="hc-btn hc-btn-danger"
                   onClick={handleDeleteAccount}
+                  disabled={deleteLoading}
                 >
-                  Confirmer la suppression
+                  {deleteLoading ? '⏳ Suppression...' : 'Confirmer la suppression'}
                 </button>
               </div>
             </div>

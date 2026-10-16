@@ -1,8 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../App';
 import './MyBookings.css';
 import type { Booking, BookingStatus } from '../../types';
 
 export const MyBookings: React.FC = () => {
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+  const isProvider = user?.role === 'prestataire';
   const [activeTab, setActiveTab] = useState<'active' | 'completed' | 'cancelled'>('active');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all'); // all, upcoming, month
@@ -248,14 +253,32 @@ export const MyBookings: React.FC = () => {
         {/* Top Bar */}
         <div className="hc-mybk-header">
           <div>
-            <h1 className="hc-mybk-title">Mes Réservations</h1>
+            <h1 className="hc-mybk-title">
+              {isProvider ? "Mon Planning & Interventions" : 'Mes Réservations'}
+            </h1>
             <p className="hc-mybk-subtitle">
-              Retrouvez l'historique complet, les statuts en direct et les factures de vos interventions.
+              {isProvider
+                ? "Gérez vos missions assignées, consultez les coordonnées de vos clients et suivez vos interventions en temps réel."
+                : "Retrouvez l'historique complet, les statuts en direct et les factures de vos interventions."}
             </p>
           </div>
-          <a href="/booking/new" className="hc-btn hc-btn-primary">
-            <span>+ Nouvelle Demande</span>
-          </a>
+          {isProvider ? (
+            <button
+              type="button"
+              className="hc-btn hc-btn-primary"
+              onClick={() => navigate('/provider/requests')}
+            >
+              <span>📋 Demandes Reçues</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="hc-btn hc-btn-primary"
+              onClick={() => navigate('/booking/new')}
+            >
+              <span>+ Nouvelle Demande</span>
+            </button>
+          )}
         </div>
 
         {/* Tab Controls */}
@@ -265,7 +288,7 @@ export const MyBookings: React.FC = () => {
             className={`hc-tab-btn ${activeTab === 'active' ? 'active' : ''}`}
             onClick={() => setActiveTab('active')}
           >
-            <span>Interventions En cours</span>
+            <span>{isProvider ? 'Missions En cours & À venir' : 'Interventions En cours'}</span>
             <span className="hc-tab-badge">{getCategoryCount('active')}</span>
           </button>
 
@@ -274,7 +297,7 @@ export const MyBookings: React.FC = () => {
             className={`hc-tab-btn ${activeTab === 'completed' ? 'active' : ''}`}
             onClick={() => setActiveTab('completed')}
           >
-            <span>Historique Terminées</span>
+            <span>{isProvider ? 'Prestations Réalisées' : 'Historique Terminées'}</span>
             <span className="hc-tab-badge">{getCategoryCount('completed')}</span>
           </button>
 
@@ -283,7 +306,7 @@ export const MyBookings: React.FC = () => {
             className={`hc-tab-btn ${activeTab === 'cancelled' ? 'active' : ''}`}
             onClick={() => setActiveTab('cancelled')}
           >
-            <span>Annulées</span>
+            <span>{isProvider ? 'Missions Déclinées / Annulées' : 'Annulées'}</span>
             <span className="hc-tab-badge">{getCategoryCount('cancelled')}</span>
           </button>
         </div>
@@ -327,15 +350,33 @@ export const MyBookings: React.FC = () => {
         {filteredBookings.length === 0 ? (
           <div className="hc-empty-state-card">
             <div className="hc-empty-emoji">📭</div>
-            <h2 className="hc-empty-title">Aucune intervention dans cette catégorie</h2>
+            <h2 className="hc-empty-title">
+              {isProvider ? 'Aucune mission planifiée' : 'Aucune intervention dans cette catégorie'}
+            </h2>
             <p className="hc-empty-desc">
-              {activeTab === 'active'
+              {isProvider
+                ? 'Vous n’avez aucune intervention programmée dans ce filtre. Consultez les nouvelles demandes reçues pour accepter des missions.'
+                : activeTab === 'active'
                 ? "Vous n'avez aucune intervention en cours pour le moment. Besoin d'un dépannage ou de travaux ?"
                 : "Aucune réservation trouvée avec les filtres sélectionnés."}
             </p>
-            <a href="/booking/new" className="hc-btn hc-btn-primary">
-              Programmer une intervention
-            </a>
+            {isProvider ? (
+              <button
+                type="button"
+                className="hc-btn hc-btn-primary"
+                onClick={() => navigate('/provider/requests')}
+              >
+                Consulter les demandes reçues
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="hc-btn hc-btn-primary"
+                onClick={() => navigate('/booking/new')}
+              >
+                Programmer une intervention
+              </button>
+            )}
           </div>
         ) : (
           <div className="hc-bookings-cards-stack">
@@ -365,39 +406,82 @@ export const MyBookings: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Provider mini capsule */}
-                    <div className="hc-bk-prov-capsule">
-                      <span className="hc-capsule-avatar">{b.provider.avatarUrl}</span>
-                      <div className="hc-capsule-text">
-                        <span className="hc-capsule-name">{b.provider.name}</span>
-                        <span className="hc-capsule-title">{b.provider.title}</span>
+                    {/* Role-specific Capsule */}
+                    {isProvider ? (
+                      <div className="hc-bk-prov-capsule">
+                        <span className="hc-capsule-avatar">👤</span>
+                        <div className="hc-capsule-text">
+                          <span className="hc-capsule-name">Client : {b.client.name}</span>
+                          <span className="hc-capsule-title">📞 {b.client.phone} • 🏠 {b.client.address}</span>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="hc-bk-prov-capsule">
+                        <span className="hc-capsule-avatar">{b.provider.avatarUrl}</span>
+                        <div className="hc-capsule-text">
+                          <span className="hc-capsule-name">{b.provider.name}</span>
+                          <span className="hc-capsule-title">{b.provider.title}</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="hc-bk-card-right">
                   <div className="hc-bk-pricing-box">
-                    <span className="hc-bk-price-amount">{b.pricing.total.toFixed(2)} €</span>
-                    <span className="hc-bk-price-tag">TTC Garanti</span>
+                    <span className="hc-bk-price-amount">
+                      {isProvider ? (b.pricing.total * 0.9).toFixed(2) : b.pricing.total.toFixed(2)} €
+                    </span>
+                    <span className="hc-bk-price-tag">
+                      {isProvider ? 'Net Artisan (Com. 10% déduite)' : 'TTC Garanti'}
+                    </span>
                   </div>
 
                   <div className="hc-bk-action-btns">
-                    <a
-                      href={`/bookings/${b.referenceNumber}`}
-                      className="hc-btn hc-btn-primary hc-btn-details"
-                    >
-                      Détails & Suivi →
-                    </a>
+                    {isProvider ? (
+                      <>
+                        <button
+                          type="button"
+                          className="hc-btn hc-btn-primary hc-btn-details"
+                          onClick={() => navigate('/provider/tracking')}
+                        >
+                          📍 Suivi GPS →
+                        </button>
+                        <button
+                          type="button"
+                          className="hc-btn hc-btn-secondary"
+                          onClick={() => navigate('/provider/chat')}
+                        >
+                          💬 Messagerie
+                        </button>
+                        <button
+                          type="button"
+                          className="hc-btn hc-btn-secondary"
+                          onClick={() => navigate(`/bookings/${b.referenceNumber}`)}
+                        >
+                          Détails
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="hc-btn hc-btn-primary hc-btn-details"
+                          onClick={() => navigate(`/bookings/${b.referenceNumber}`)}
+                        >
+                          Détails & Suivi →
+                        </button>
 
-                    {b.status === 'completed' && (
-                      <button
-                        type="button"
-                        className="hc-btn hc-btn-secondary hc-btn-review"
-                        onClick={() => alert(`Laisser un avis certifié pour ${b.provider.name}`)}
-                      >
-                        ⭐ Laisser un avis
-                      </button>
+                        {b.status === 'completed' && (
+                          <button
+                            type="button"
+                            className="hc-btn hc-btn-secondary hc-btn-review"
+                            onClick={() => navigate('/review/HC-2026-8942')}
+                          >
+                            ⭐ Laisser un avis
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

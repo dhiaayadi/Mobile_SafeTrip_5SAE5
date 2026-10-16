@@ -82,7 +82,7 @@ export const Footer: React.FC = () => {
                 <Link to="/services" className="footer-link">Comment ça marche</Link>
               </li>
               <li>
-                <Link to="/booking/new" className="footer-link">Demander un devis</Link>
+                <Link to="/services" className="footer-link">Nos services & tarifs</Link>
               </li>
               <li>
                 <Link to="/register" className="footer-link">Devenir prestataire</Link>
