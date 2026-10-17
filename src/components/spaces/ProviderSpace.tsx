@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
 import type { User } from '../../types';
 import './ProviderSpace.css';
 
@@ -18,8 +18,10 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { icon: '📈', label: 'Tableau de bord', path: '/provider/dashboard', end: true },
-  { icon: '🪪', label: 'Mon profil pro', path: '/provider/profile' },
+  { icon: '📊', label: 'Tableau de bord', path: '/provider/dashboard', end: true },
+  { icon: '💬', label: 'Messagerie instantanée', path: '/chat/1', badge: 2 },
+  { icon: '📍', label: 'Suivi & Trajet GPS', path: '/tracking/1' },
+  { icon: '👤', label: 'Mon profil pro', path: '/provider/profile' },
 ];
 
 export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) => {
@@ -37,11 +39,14 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
 
   const getPageTitle = () => {
     const path = location.pathname;
+    if (path.startsWith('/chat')) return 'Messagerie instantanée';
+    if (path.startsWith('/tracking')) return 'Suivi & Trajet GPS';
     if (path.includes('profile')) return 'Mon Profil Pro';
     return 'Tableau de bord Pro';
   };
 
-  const initials = user ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() : 'P';
+  const displayName = user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Prestataire';
+  const initials = displayName.split(' ').map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'P';
 
   return (
     <div className="provider-space">
@@ -61,6 +66,7 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
             <button
               className="ps-collapse-btn"
               onClick={() => setCollapsed(!collapsed)}
+              title={collapsed ? 'Agrandir' : 'Réduire'}
             >
               {collapsed ? '▶' : '◀'}
             </button>
@@ -71,8 +77,10 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
         <div className="ps-user-mini">
           <div className="ps-user-avatar">{initials}</div>
           <div className="ps-user-info">
-            <div className="ps-user-name">{user ? `${user.firstName} ${user.lastName}` : 'Prestataire'}</div>
-            <div className="ps-user-role">🔧 Artisan Certifié ✓</div>
+            <div className="ps-user-name">{displayName}</div>
+            <div className="ps-user-role">
+              {(user as any)?.specialty ? `${(user as any).specialty} ✓` : 'Artisan Certifié ✓'}
+            </div>
           </div>
         </div>
 
@@ -85,7 +93,7 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div className={isOnline ? 'ps-online-dot' : 'ps-offline-dot'} />
                 <span className="ps-status-text">
-                  {isOnline ? '🟢 En ligne' : '🔴 Hors ligne'}
+                  {isOnline ? '🟢 En ligne' : '⚪ Hors ligne'}
                 </span>
               </div>
               <button
@@ -128,8 +136,8 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
 
         <div className="ps-sidebar-footer">
           <button className="ps-logout-btn" onClick={handleLogout}>
-            <span className="ps-logout-icon">🚪</span>
-            <span className="ps-logout-text">Déconnexion</span>
+            <span className="cs-logout-icon">🚪</span>
+            <span className="cs-logout-text">Déconnexion</span>
           </button>
         </div>
       </aside>
@@ -142,14 +150,28 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
             <div className="ps-breadcrumb">
               <span>HomeCare</span>
               <span className="ps-breadcrumb-sep">/</span>
-              <span className="ps-space-tag">🔧 Espace Pro</span>
+              <span className="ps-space-tag">Espace Pro</span>
               <span className="ps-breadcrumb-sep">/</span>
               <span className="ps-breadcrumb-current">{getPageTitle()}</span>
             </div>
           </div>
           <div className="ps-topbar-right">
+            <NavLink
+              to="/chat/1"
+              className="ps-topbar-btn"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#EFF6FF',
+                color: '#1D4ED8',
+                border: '1px solid #BFDBFE',
+              }}
+            >
+              💬 Messagerie (2)
+            </NavLink>
             <NavLink to="/provider/profile" className="ps-topbar-btn">
-              🪪 Mon profil pro
+              👤 Mon profil pro
             </NavLink>
             <button
               type="button"

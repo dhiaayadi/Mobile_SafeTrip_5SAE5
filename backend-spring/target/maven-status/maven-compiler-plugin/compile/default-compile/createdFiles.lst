@@ -4,11 +4,14 @@ com\homecare\model\User.class
 com\homecare\controller\HealthController.class
 com\homecare\dto\BookingRequest.class
 com\homecare\config\SecurityConfig.class
+com\homecare\controller\TrackingController.class
 com\homecare\config\JwtAuthenticationFilter.class
 com\homecare\config\JwtUtils.class
 com\homecare\controller\ReviewController.class
 com\homecare\repository\ReviewRepository.class
+com\homecare\config\WebMvcConfig.class
 com\homecare\service\AdminService.class
+com\homecare\controller\PhotoController.class
 com\homecare\model\Review.class
 com\homecare\dto\AuthRequest.class
 com\homecare\repository\ProviderRepository.class
@@ -20,6 +23,7 @@ com\homecare\model\BookingTimeline.class
 com\homecare\controller\DisputeController.class
 com\homecare\controller\ChatController.class
 com\homecare\controller\PaymentController.class
+com\homecare\config\WebSocketConfig.class
 com\homecare\model\Provider.class
 com\homecare\controller\BookingController.class
 com\homecare\util\SecurityUtils.class
@@ -38,3 +42,4 @@ com\homecare\controller\AdminController.class
 com\homecare\controller\CategoryController.class
 com\homecare\repository\UserRepository.class
 com\homecare\service\ReviewService.class
+com\homecare\util\LocationCalculator.class

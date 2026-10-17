@@ -1,121 +1,137 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../App';
 import './ClientDashboard.css';
 
 export const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { user: contextUser } = useContext(AuthContext);
+  const { user: currentUser } = useContext(AuthContext);
 
-  const activeUser = contextUser || (() => {
-    try {
-      const saved = localStorage.getItem('homecare_active_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  })();
+  // Recuperation dynamique de l'utilisateur connecte
+  let savedUser: any = null;
+  try {
+    const raw = localStorage.getItem('homecare_active_user') || localStorage.getItem('homecare_user');
+    if (raw) savedUser = JSON.parse(raw);
+  } catch {}
 
-  const displayName = activeUser?.name || `${activeUser?.firstName || ''} ${activeUser?.lastName || ''}`.trim() || 'Client';
+  const activeUser = currentUser || savedUser;
 
-  const [activeBookings, setActiveBookings] = useState<any[]>([]);
-  const [loadingBookings, setLoadingBookings] = useState<boolean>(true);
+  // Calcul du nom complet (ex: Eya Hermi)
+  const clientName =
+    activeUser?.name ||
+    [activeUser?.firstName, activeUser?.lastName].filter(Boolean).join(' ') ||
+    activeUser?.email?.split('@')[0] ||
+    'Client';
 
-  useEffect(() => {
-    const fetchBookings = async () => {
-      try {
-        const token = localStorage.getItem('homecare_token');
-        const res = await fetch('/api/bookings', {
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.bookings) {
-            setActiveBookings(data.bookings);
-          }
-        }
-      } catch (err) {
-        console.error('Erreur chargement réservations:', err);
-      } finally {
-        setLoadingBookings(false);
-      }
-    };
-    fetchBookings();
-  }, []);
+  const user = {
+    name: clientName,
+    email: activeUser?.email || 'client@homecare.com',
+    avatar: activeUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
+    unreadMessages: 2,
+  };
 
-  const recentActivities = activeBookings.length > 0
-    ? activeBookings.slice(0, 4).map((b) => ({
-        time: b.createdAt
-          ? new Date(b.createdAt).toLocaleDateString('fr-FR', {
-              day: 'numeric',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          : 'Récemment',
-        desc: `Intervention ${b.serviceCategory || ''} (#${b.referenceNumber || b.id.slice(0, 8)}) - Statut: ${
-          b.status === 'completed'
-            ? 'Terminée'
-            : b.status === 'in_progress'
-            ? 'En cours'
-            : b.status === 'confirmed'
-            ? 'Confirmée'
-            : 'En attente'
-        }`,
-      }))
-    : [
-        {
-          time: 'Aujourd’hui',
-          desc: 'Bienvenue sur HomeCare ! Vos réservations et mises à jour apparaîtront ici.',
-        },
-      ];
+  const activeBookings: any[] = [
+    {
+      id: 'HC-2026-8942',
+      serviceTitle: "Reparation de fuite d'eau cuisine",
+      category: 'Plomberie',
+      clientId: 'client-101',
+      clientName: user.name,
+      clientAvatar: user.avatar,
+      clientPhone: '+216 98 123 456',
+      providerId: 'prov-201',
+      providerName: 'Mohamed Trabelsi',
+      providerAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80',
+      providerPhone: '+216 22 789 012',
+      providerSpecialty: 'Plombier Chauffagiste',
+      date: "Aujourd'hui",
+      time: '14:30',
+      address: 'Avenue Habib Bourguiba, Tunis',
+      status: 'provider_en_route',
+      amount: 85.0,
+      commission: 8.5,
+      total: 93.5,
+      durationHours: 1.5,
+    },
+    {
+      id: 'HC-2026-8950',
+      serviceTitle: 'Tonte de pelouse & taille haies',
+      category: 'Jardinage',
+      clientId: 'client-101',
+      clientName: user.name,
+      clientAvatar: user.avatar,
+      clientPhone: '+216 98 123 456',
+      providerId: 'prov-204',
+      providerName: 'Julien Lefebvre',
+      providerAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80',
+      providerPhone: '+216 98 44 77 88',
+      providerSpecialty: 'Jardinier Paysagiste',
+      date: 'Samedi 18 Octobre',
+      time: '10:00',
+      address: 'Ennasr 2, Ariana',
+      status: 'confirmed',
+      amount: 75.0,
+      commission: 7.5,
+      total: 82.5,
+      durationHours: 2.0,
+    },
+  ];
+
+  const recentActivities = [
+    {
+      time: 'Il y a 15 min',
+      desc: 'Mohamed Trabelsi a pris la route vers votre domicile.',
+    },
+    {
+      time: 'Il y a 45 min',
+      desc: 'Paiement securise de 93,50 DT place sous sequestre.',
+    },
+    {
+      time: 'Hier a 18:20',
+      desc: 'Avis 5 etoiles publie pour Sophie Laurent (Menage).',
+    },
+    {
+      time: '12 Octobre',
+      desc: 'Facture #F-2026-088 disponible en telechargement.',
+    },
+  ];
 
   const recommendedCategories = [
     {
       icon: '🔧',
       name: 'Plomberie & Chauffage',
-      desc: 'Dépannage d’urgence, fuites, robinetterie, chauffe-eau.',
+      desc: "Depannage d'urgence, fuites, robinetterie, chauffe-eau.",
     },
     {
       icon: '🧹',
-      name: 'Ménage & Entretien',
-      desc: 'Ménage à domicile, repassage, nettoyage vitres.',
+      name: 'Menage & Entretien',
+      desc: 'Menage a domicile, repassage, nettoyage vitres.',
     },
     {
       icon: '⚡',
-      name: 'Électricité & Tableau',
+      name: 'Electricite & Tableau',
       desc: 'Mise aux normes, prises, luminaires, diagnostic panne.',
     },
     {
       icon: '🌿',
       name: 'Jardinage & Espaces Verts',
-      desc: 'Tonte de gazon, taille de haies, entretien régulier.',
+      desc: 'Tonte de gazon, taille de haies, entretien regulier.',
     },
   ];
-
-  const todayFormatted = new Date().toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
 
   return (
     <div className="client-dash-container">
       {/* Welcome Banner */}
       <div className="client-welcome-banner">
         <div>
-          <h1 className="banner-title">Bonjour, {displayName} 👋</h1>
+          <h1 className="banner-title">Bonjour, {clientName} 👋</h1>
           <p className="banner-subtitle">
-            {todayFormatted.charAt(0).toUpperCase() + todayFormatted.slice(1)} • {activeBookings.length === 0 ? 'Aucune intervention prévue' : `${activeBookings.length} intervention(s) dans votre compte`}
+            Aujourd'hui • Vous avez 1 intervention prevue aujourd'hui
           </p>
         </div>
         <div className="banner-right-badge">
           <span>🛡️</span>
-          <span>Compte Protégé & Garantie Décennale Active</span>
+          <span>Compte Protege & Garantie Decennale Active</span>
         </div>
       </div>
 
@@ -130,7 +146,7 @@ export const ClientDashboard: React.FC = () => {
           </div>
           <div>
             <div className="action-tile-title">Nouvelle Demande</div>
-            <div className="action-tile-desc">Trouver un artisan qualifié</div>
+            <div className="action-tile-desc">Trouver un artisan qualifie</div>
           </div>
         </div>
 
@@ -142,21 +158,24 @@ export const ClientDashboard: React.FC = () => {
             📅
           </div>
           <div>
-            <div className="action-tile-title">Mes Réservations</div>
-            <div className="action-tile-desc">{activeBookings.length} mission(s) au total</div>
+            <div className="action-tile-title">Mes Reservations</div>
+            <div className="action-tile-desc">2 missions programmees</div>
           </div>
         </div>
 
         <div
           className="quick-action-tile"
-          onClick={() => navigate('/chat/HC-2026-8942')}
+          onClick={() => navigate('/chat/1')}
         >
+          {user.unreadMessages > 0 && (
+            <span className="action-tile-badge">{user.unreadMessages}</span>
+          )}
           <div className="action-tile-icon" style={{ background: '#FFFBEB', color: '#F59E0B' }}>
             💬
           </div>
           <div>
             <div className="action-tile-title">Messages</div>
-            <div className="action-tile-desc">Messagerie instantanée</div>
+            <div className="action-tile-desc">2 nouveaux messages</div>
           </div>
         </div>
 
@@ -179,91 +198,61 @@ export const ClientDashboard: React.FC = () => {
         {/* Left: Active Bookings */}
         <div className="client-section-card">
           <div className="section-head-row">
-            <h2>Mes Réservations Réelles</h2>
+            <h2>Mes Reservations en Cours</h2>
             <button
               className="link-all-btn"
               onClick={() => navigate('/bookings')}
             >
-              Voir tout ({activeBookings.length}) →
+              Historique →
             </button>
           </div>
 
           <div className="active-bookings-list">
-            {loadingBookings ? (
-              <div style={{ padding: '24px', textAlign: 'center', color: '#64748B' }}>
-                Chargement des réservations depuis la base de données...
-              </div>
-            ) : activeBookings.length === 0 ? (
-              <div style={{ padding: '32px 20px', textAlign: 'center', background: '#F8FAFC', borderRadius: '12px' }}>
-                <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📋</div>
-                <div style={{ fontWeight: 600, color: '#1E293B', marginBottom: '6px' }}>
-                  Aucune réservation pour le moment
-                </div>
-                <p style={{ fontSize: '0.88rem', color: '#64748B', marginBottom: '16px' }}>
-                  Créez votre première demande d'intervention pour la voir s'enregistrer dans PostgreSQL !
-                </p>
-                <button
-                  type="button"
-                  className="rec-book-btn"
-                  onClick={() => navigate('/booking/new')}
-                >
-                  ➕ Créer une nouvelle demande
-                </button>
-              </div>
-            ) : (
-              activeBookings.map((b) => {
-                const provName = b.provider?.name || b.providerName || 'Prestataire attribué';
-                const provAvatar = b.provider?.avatarUrl || b.providerAvatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80';
-                const title = b.serviceCategory ? `${b.serviceIcon || '🔧'} ${b.serviceCategory}` : b.serviceTitle || 'Intervention';
-                const ref = b.referenceNumber || b.reference_number || b.id;
-                const dateStr = b.scheduledDate || b.date || 'Date à convenir';
-                const timeStr = b.scheduledTime || b.time || '';
-
-                return (
-                  <div key={b.id || ref} className="booking-item-card">
-                    <div className="booking-main-info">
-                      <img src={provAvatar} alt={provName} className="booking-prov-img" />
-                      <div>
-                        <div className="booking-item-title">{title} - <span style={{ fontSize: '0.82rem', color: '#64748B' }}>{ref}</span></div>
-                        <div className="booking-item-sub">
-                          Avec <strong>{provName}</strong> {dateStr && `• ${dateStr} ${timeStr ? `à ${timeStr}` : ''}`}
-                        </div>
-                        <div style={{ marginTop: '6px' }}>
-                          <span
-                            style={{
-                              background: b.status === 'confirmed' ? '#ECFDF5' : b.status === 'in_progress' ? '#FEF3C7' : '#EFF6FF',
-                              color: b.status === 'confirmed' ? '#047857' : b.status === 'in_progress' ? '#92400E' : '#2563EB',
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              padding: '3px 10px',
-                              borderRadius: '9999px',
-                            }}
-                          >
-                            {b.status === 'confirmed' ? '✓ Confirmée' : b.status === 'pending' ? '⏳ En attente' : b.status === 'in_progress' ? '⚡ En cours' : b.status}
-                          </span>
-                        </div>
-                      </div>
+            {activeBookings.map((b) => (
+              <div key={b.id} className="booking-item-card">
+                <div className="booking-main-info">
+                  <img src={b.providerAvatar} alt={b.providerName} className="booking-prov-img" />
+                  <div>
+                    <div className="booking-item-title">{b.serviceTitle}</div>
+                    <div className="booking-item-sub">
+                      Avec <strong>{b.providerName}</strong> • {b.date} a {b.time}
                     </div>
-
-                    <div className="booking-cta-box">
-                      <button
-                        className="btn-track-booking"
-                        onClick={() => navigate(`/bookings/${b.id || ref}`)}
+                    <div style={{ marginTop: '6px' }}>
+                      <span
+                        style={{
+                          background: b.status === 'provider_en_route' ? '#FEF3C7' : '#EFF6FF',
+                          color: b.status === 'provider_en_route' ? '#92400E' : '#2563EB',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          padding: '3px 10px',
+                          borderRadius: '9999px',
+                        }}
                       >
-                        Détails
-                      </button>
+                        {b.status === 'provider_en_route'
+                          ? '🚗 En route (12 min)'
+                          : '✅ Reservation confirmee'}
+                      </span>
                     </div>
                   </div>
-                );
-              })
-            )}
+                </div>
+
+                <div className="booking-cta-box">
+                  <button
+                    className="btn-track-booking"
+                    onClick={() => navigate('/tracking/1')}
+                  >
+                    📍 Suivre en direct
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
         {/* Right: Activity Timeline */}
         <div className="client-section-card">
           <div className="section-head-row">
-            <h2>Activité Récente</h2>
+            <h2>Activite Recente</h2>
           </div>
 
           <div className="client-activity-list">
@@ -281,7 +270,7 @@ export const ClientDashboard: React.FC = () => {
       {/* Recommended Services Section */}
       <div className="client-section-card">
         <div className="section-head-row">
-          <h2>Services Recommandés près de chez vous</h2>
+          <h2>Services Recommandes pres de chez vous</h2>
           <button
             className="link-all-btn"
             onClick={() => navigate('/booking/new')}
@@ -300,7 +289,7 @@ export const ClientDashboard: React.FC = () => {
                 className="rec-book-btn"
                 onClick={() => navigate('/booking/new')}
               >
-                Réserver un pro
+                Reserver
               </button>
             </div>
           ))}
@@ -309,5 +298,3 @@ export const ClientDashboard: React.FC = () => {
     </div>
   );
 };
-
-export default ClientDashboard;

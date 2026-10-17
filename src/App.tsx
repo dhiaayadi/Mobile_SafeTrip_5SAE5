@@ -1,4 +1,4 @@
-import React, { useState, createContext } from 'react';
+import React, { useState, createContext, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import type { User, UserRole } from './types';
 
@@ -30,23 +30,50 @@ import { ProviderManagement } from './pages/admin/ProviderManagement';
 import { DisputeManagement } from './pages/admin/DisputeManagement';
 import { ClientDashboard } from './pages/dashboard/ClientDashboard';
 import { ProviderDashboard } from './pages/dashboard/ProviderDashboard';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 import './App.css';
 
-// Mock users removed - authentication is now handled by the real backend API (PostgreSQL)
+// Default mock users for demo / fallback
+const mockUsers: Record<string, User> = {
+  client: {
+    id: '101',
+    firstName: 'Sami',
+    lastName: 'Ben Amor',
+    name: 'Sami Ben Amor',
+    email: 'client@homecare.com',
+    phone: '+216 98 123 456',
+    role: 'client',
+    isVerified: true,
+    createdAt: '2025-01-15',
+  },
+  prestataire: {
+    id: '201',
+    firstName: 'Mohamed',
+    lastName: 'Trabelsi',
+    name: 'Mohamed Trabelsi',
+    email: 'pro@homecare.com',
+    phone: '+216 22 789 012',
+    role: 'prestataire',
+    isVerified: true,
+    createdAt: '2024-06-20',
+  },
+  admin: {
+    id: '1',
+    firstName: 'Admin',
+    lastName: 'HomeCare',
+    name: 'Admin HomeCare',
+    email: 'admin@homecare.com',
+    phone: '+216 70 000 001',
+    role: 'admin',
+    isVerified: true,
+    createdAt: '2024-01-01',
+  },
+};
 
 // Auth context
-interface AuthContextType {
-  user: User | null;
-  login: (role: string, customUser?: User) => void;
-  logout: () => void;
-}
-
-export const AuthContext = createContext<AuthContextType>({
-  user: null,
-  login: () => {},
-  logout: () => {},
-});
+import { AuthContext } from './context/AuthContext';
+export { AuthContext };
 
 // Public Layout helper (Navbar + Content + Footer)
 const PublicLayout: React.FC<{
@@ -101,9 +128,8 @@ export const App: React.FC = () => {
     }
   });
 
-  const login = (_role: string, customUser?: User) => {
-    if (!customUser) return; // No mock fallback - user must come from the real API
-    const user = customUser;
+  const login = (role: string, customUser?: User) => {
+    const user = customUser || mockUsers[role] || mockUsers.client;
     setCurrentUser(user);
     try {
       localStorage.setItem('homecare_active_user', JSON.stringify(user));
@@ -113,7 +139,6 @@ export const App: React.FC = () => {
   const logout = () => {
     try {
       localStorage.removeItem('homecare_active_user');
-      localStorage.removeItem('homecare_token');
     } catch {}
     setCurrentUser(null);
   };
@@ -122,7 +147,7 @@ export const App: React.FC = () => {
     <AuthContext.Provider value={{ user: currentUser, login, logout }}>
       <BrowserRouter>
         <Routes>
-          {/* ── PUBLIC ROUTES (Navbar & Footer) ───────────────── */}
+          {/* â”€â”€ PUBLIC ROUTES (Navbar & Footer) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/"
             element={
@@ -164,7 +189,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── MODULE 2: NEW BOOKING (Strictly in Client Space) ── */}
+          {/* â”€â”€ MODULE 2: NEW BOOKING (Strictly in Client Space) â”€â”€ */}
           <Route
             path="/booking/new"
             element={
@@ -182,7 +207,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── 1. ESPACE CLIENT (Theme Bleu) ─────────────────── */}
+          {/* â”€â”€ 1. ESPACE CLIENT (Theme Bleu) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/dashboard"
             element={
@@ -199,7 +224,7 @@ export const App: React.FC = () => {
             element={<Navigate to="/dashboard" replace />}
           />
 
-          {/* ── 2. ESPACE PRESTATAIRE (Theme Vert) ─────────────── */}
+          {/* â”€â”€ 2. ESPACE PRESTATAIRE (Theme Vert) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/provider/dashboard"
             element={
@@ -228,7 +253,7 @@ export const App: React.FC = () => {
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
-            path="/provider/tracking/:bookingId"
+            path="/provider/tracking/:interventionId"
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
@@ -236,7 +261,7 @@ export const App: React.FC = () => {
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
-            path="/provider/chat/:bookingId"
+            path="/provider/chat/:interventionId"
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
@@ -292,7 +317,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── 3. ESPACE ADMINISTRATEUR (Theme Violet) ───────── */}
+          {/* â”€â”€ 3. ESPACE ADMINISTRATEUR (Theme Violet) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/admin"
             element={
@@ -361,7 +386,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── SHARED ROUTES (Wrapped in the user's active space!) ── */}
+          {/* â”€â”€ SHARED ROUTES (Wrapped in the user's active space!) â”€â”€ */}
           <Route
             path="/bookings"
             element={
@@ -388,10 +413,10 @@ export const App: React.FC = () => {
           />
           <Route
             path="/tracking"
-            element={<Navigate to="/tracking/HC-2026-8942" replace />}
+            element={<Navigate to="/tracking/1" replace />}
           />
           <Route
-            path="/tracking/:bookingId"
+            path="/tracking/:interventionId"
             element={
               <RoleAwareSpace user={currentUser}>
                 <TrackingView />
@@ -400,10 +425,10 @@ export const App: React.FC = () => {
           />
           <Route
             path="/chat"
-            element={<Navigate to="/chat/HC-2026-8942" replace />}
+            element={<Navigate to="/chat/1" replace />}
           />
           <Route
-            path="/chat/:bookingId"
+            path="/chat/:interventionId"
             element={
               <RoleAwareSpace user={currentUser}>
                 <ChatView />
@@ -454,7 +479,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── FALLBACK ─────────────────────────────────────── */}
+          {/* â”€â”€ FALLBACK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
@@ -463,3 +488,6 @@ export const App: React.FC = () => {
 };
 
 export default App;
+
+
+

@@ -20,7 +20,7 @@ export const NotificationCenter: React.FC = () => {
       category: 'bookings',
       isRead: false,
       dateGroup: 'today',
-      link: '/tracking',
+      link: '/tracking/1',
     },
     {
       id: 'notif-2',
@@ -30,17 +30,17 @@ export const NotificationCenter: React.FC = () => {
       category: 'payments',
       isRead: false,
       dateGroup: 'today',
-      link: '/payment',
+      link: '/payment/HC-2026-8942',
     },
     {
       id: 'notif-3',
       title: 'Nouveau message reçu',
-      message: 'Marc Dupont : "J’ai le joint et le siphon adapté dans ma camionnette."',
+      message: 'Marc Dupont : "J\'ai le joint et le siphon adapté dans ma camionnette."',
       timestamp: 'Il y a 1 heure',
       category: 'bookings',
       isRead: true,
       dateGroup: 'today',
-      link: '/chat',
+      link: '/chat/1',
     },
     {
       id: 'notif-4',
@@ -50,7 +50,7 @@ export const NotificationCenter: React.FC = () => {
       category: 'reviews',
       isRead: true,
       dateGroup: 'yesterday',
-      link: '/reviews',
+      link: '/review/HC-2026-8942',
     },
     {
       id: 'notif-5',
@@ -64,7 +64,7 @@ export const NotificationCenter: React.FC = () => {
     {
       id: 'notif-6',
       title: 'Mise à jour des Conditions Générales',
-      message: 'Nos garanties de protection et d’assurance décennale ont été renforcées pour vos travaux à domicile.',
+      message: 'Nos garanties de protection et d\'assurance décennale ont été renforcées pour vos travaux à domicile.',
       timestamp: 'Il y a 3 jours',
       category: 'system',
       isRead: true,
@@ -96,7 +96,6 @@ export const NotificationCenter: React.FC = () => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
-  // Filter based on active tab
   const filteredNotifications = notifications.filter((n) => {
     if (activeTab === 'all') return true;
     return (
@@ -115,7 +114,7 @@ export const NotificationCenter: React.FC = () => {
     switch (category) {
       case 'bookings':
       case 'booking':
-        return '📅';
+        return '📋';
       case 'payments':
       case 'payment':
         return '💳';
@@ -146,7 +145,7 @@ export const NotificationCenter: React.FC = () => {
             )}
           </h1>
           <p style={{ margin: 0, color: '#6B7280', fontSize: '0.92rem' }}>
-            Restez informé de l’avancement de vos réservations et de votre compte
+            Restez informé de l'avancement de vos réservations et de votre compte
           </p>
         </div>
 
@@ -207,7 +206,7 @@ export const NotificationCenter: React.FC = () => {
       {/* Notifications List Grouped */}
       {filteredNotifications.length === 0 ? (
         <div className="notifications-empty-state">
-          <div className="empty-state-icon">📭</div>
+          <div className="empty-state-icon">🔔</div>
           <h3>Aucune notification trouvée</h3>
           <p>Vous n'avez pas de notification dans cette catégorie pour le moment.</p>
         </div>
@@ -258,7 +257,7 @@ export const NotificationCenter: React.FC = () => {
                           title="Supprimer la notification"
                           onClick={(e) => deleteNotification(item.id, e)}
                         >
-                          🗑️
+                          ✕
                         </button>
                       </div>
                     </div>
