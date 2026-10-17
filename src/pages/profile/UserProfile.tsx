@@ -179,11 +179,11 @@ export const UserProfile: React.FC = () => {
       });
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Erreur lors de la sauvegarde');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Erreur lors de la sauvegarde');
       }
 
-      const data = await response.json();
+      await response.json().catch(() => ({}));
 
       // Update local state
       setUser({

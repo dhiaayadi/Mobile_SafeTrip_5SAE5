@@ -1,137 +1,146 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { BookingStatus } from '../../types';
+import type { BookingStatus, Booking } from '../../types';
 import './AdminDashboard.css';
 
-interface AdminBookingRow {
-  id: string;
-  client: string;
-  provider: string;
-  service: string;
-  amount: number;
-  status: BookingStatus;
-  date: string;
+interface AdminStats {
+  totalRevenue: number;
+  totalBookings: number;
+  activeProviders: number;
+  activeClients: number;
+  cancelRate: number;
+  avgRating: number;
+  topCategories: { category: string; count: number }[];
+  revenueByMonth: { month: string; revenue: number }[];
 }
 
 export const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [selectedTimeframe, setSelectedTimeframe] = useState<'6m' | '1y'>('6m');
+  const [statsData, setStatsData] = useState<AdminStats | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const stats = [
+  const fetchAdminData = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('homecare_token');
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+      // 1. Fetch real admin stats
+      const statsRes = await fetch('/api/admin/stats', { headers });
+      if (statsRes.ok) {
+        const data = await statsRes.json();
+        setStatsData(data.stats);
+      }
+
+      // 2. Fetch all real bookings
+      const bookingsRes = await fetch('/api/bookings?limit=15', { headers });
+      if (bookingsRes.ok) {
+        const bData = await bookingsRes.json();
+        setBookings(bData.bookings || []);
+      }
+    } catch (err) {
+      console.error('Error fetching admin data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAdminData();
+  }, []);
+
+  const totalRev = statsData?.totalRevenue ?? 0;
+  const totalBks = statsData?.totalBookings ?? bookings.length;
+  const activeProvs = statsData?.activeProviders ?? 0;
+  const activeClis = statsData?.activeClients ?? 0;
+  const cancelRateVal = statsData?.cancelRate ?? 0;
+  const avgRateVal = statsData?.avgRating ?? 5.0;
+
+  const statsCards = [
     {
       label: 'Chiffre d’Affaires',
-      value: '128 450 €',
-      trend: '+14.2% vs m-1',
-      trendType: 'up',
+      value: `${totalRev.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      trend: 'Transactions réelles',
+      trendType: 'up' as const,
       icon: '💶',
       bgColor: '#EFF6FF',
     },
     {
       label: 'Réservations',
-      value: '3 842',
-      trend: '+8.5% ce mois',
-      trendType: 'up',
+      value: totalBks.toString(),
+      trend: 'En base PostgreSQL',
+      trendType: 'up' as const,
       icon: '📅',
       bgColor: '#ECFDF5',
     },
     {
-      label: 'Prestataires',
-      value: '428',
-      trend: '18 en attente',
-      trendType: 'neutral',
+      label: 'Prestataires Actifs',
+      value: activeProvs.toString(),
+      trend: 'Comptes vérifiés',
+      trendType: 'neutral' as const,
       icon: '🛠️',
       bgColor: '#FFFBEB',
     },
     {
-      label: 'Clients Actifs',
-      value: '6 120',
-      trend: '+240 nouveaux',
-      trendType: 'up',
+      label: 'Clients Inscrits',
+      value: activeClis.toString(),
+      trend: 'Utilisateurs réels',
+      trendType: 'up' as const,
       icon: '👥',
       bgColor: '#EFF6FF',
     },
     {
       label: 'Taux d’Annulation',
-      value: '2.8%',
-      trend: '-0.4% baisse',
-      trendType: 'up',
+      value: `${cancelRateVal}%`,
+      trend: 'Calculé en direct',
+      trendType: cancelRateVal > 10 ? ('down' as const) : ('up' as const),
       icon: '⚠️',
       bgColor: '#FEF2F2',
     },
     {
       label: 'Satisfaction Globale',
-      value: '4.86 / 5',
-      trend: '96% avis positifs',
-      trendType: 'up',
+      value: `${avgRateVal} / 5`,
+      trend: 'Avis vérifiés',
+      trendType: 'up' as const,
       icon: '⭐',
       bgColor: '#FFFBEB',
     },
   ];
 
-  const monthlyRevenue = [
-    { month: 'Mai', amount: 16500, heightPct: 55 },
-    { month: 'Juin', amount: 18200, heightPct: 62 },
-    { month: 'Juil', amount: 22800, heightPct: 78 },
-    { month: 'Août', amount: 20400, heightPct: 70 },
-    { month: 'Sept', amount: 24900, heightPct: 86 },
-    { month: 'Oct', amount: 28450, heightPct: 98 },
-  ];
+  // Dynamic Categories from DB
+  const categoryColors = ['#2563EB', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4'];
+  const topCategories = (statsData?.topCategories && statsData.topCategories.length > 0)
+    ? statsData.topCategories.map((c, i) => {
+        const total = totalBks > 0 ? totalBks : 1;
+        const pct = Math.round((c.count / total) * 100);
+        return {
+          name: c.category,
+          count: c.count,
+          pct: pct > 0 ? pct : 10,
+          color: categoryColors[i % categoryColors.length],
+        };
+      })
+    : [
+        { name: 'Plomberie & Sanitaire', count: 1, pct: 50, color: '#2563EB' },
+        { name: 'Électricité & Dépannage', count: 1, pct: 50, color: '#10B981' },
+      ];
 
-  const categories = [
-    { name: 'Plomberie & Chauffage', count: 1240, pct: 32, color: '#2563EB' },
-    { name: 'Ménage & Aide Ménagère', count: 1050, pct: 28, color: '#10B981' },
-    { name: 'Électricité & Dépannage', count: 680, pct: 18, color: '#F59E0B' },
-    { name: 'Jardinage & Espaces Verts', count: 520, pct: 14, color: '#8B5CF6' },
-    { name: 'Peinture & Rénovation', count: 352, pct: 8, color: '#EC4899' },
-  ];
-
-  const recentBookings: AdminBookingRow[] = [
-    {
-      id: 'HC-2026-8942',
-      client: 'Thomas Martin',
-      provider: 'Marc Dupont',
-      service: 'Réparation de fuite d’eau',
-      amount: 93.5,
-      status: 'provider_en_route',
-      date: 'Aujourd’hui 14:18',
-    },
-    {
-      id: 'HC-2026-8941',
-      client: 'Émilie Roux',
-      provider: 'Sophie Laurent',
-      service: 'Ménage 3h à domicile',
-      amount: 60.0,
-      status: 'completed',
-      date: 'Aujourd’hui 12:30',
-    },
-    {
-      id: 'HC-2026-8940',
-      client: 'Karim Bensaid',
-      provider: 'Alexandre Mercier',
-      service: 'Remplacement tableau électrique',
-      amount: 220.0,
-      status: 'in_progress',
-      date: 'Aujourd’hui 11:00',
-    },
-    {
-      id: 'HC-2026-8939',
-      client: 'Claire Leroy',
-      provider: 'Julien Lefebvre',
-      service: 'Tonte de pelouse & taille haies',
-      amount: 85.0,
-      status: 'completed',
-      date: 'Hier 16:45',
-    },
-    {
-      id: 'HC-2026-8938',
-      client: 'Antoine Morel',
-      provider: 'David Simon',
-      service: 'Peinture salon 25m²',
-      amount: 340.0,
-      status: 'cancelled',
-      date: 'Hier 10:15',
-    },
-  ];
+  // Dynamic Revenue Months
+  const monthlyRevenue = (statsData?.revenueByMonth && statsData.revenueByMonth.length > 0)
+    ? statsData.revenueByMonth.map((m) => {
+        const maxRev = Math.max(...statsData.revenueByMonth.map((x) => x.revenue), 100);
+        const heightPct = Math.max(15, Math.round((m.revenue / maxRev) * 100));
+        return {
+          month: m.month,
+          amount: m.revenue,
+          heightPct,
+        };
+      })
+    : [
+        { month: 'Courant', amount: totalRev, heightPct: 80 },
+      ];
 
   const getStatusBadge = (status: BookingStatus) => {
     switch (status) {
@@ -141,6 +150,8 @@ export const AdminDashboard: React.FC = () => {
         return <span className="booking-status-badge in_progress">En cours</span>;
       case 'provider_en_route':
         return <span className="booking-status-badge provider_en_route">En route</span>;
+      case 'confirmed':
+        return <span className="booking-status-badge in_progress">Confirmé</span>;
       case 'cancelled':
         return <span className="booking-status-badge cancelled">Annulé</span>;
       default:
@@ -154,28 +165,29 @@ export const AdminDashboard: React.FC = () => {
       <div className="admin-header">
         <div className="admin-header-title">
           <h1>Tableau de Bord Administrateur</h1>
-          <p>Supervision globale de l'activité, des transactions et de la performance opérationnelle</p>
+          <p>Supervision globale des interventions et transactions en temps réel (PostgreSQL)</p>
         </div>
 
         <div className="admin-header-actions">
           <button
             className="admin-btn secondary"
-            onClick={() => alert('Exportation du rapport comptable en CSV en cours...')}
+            onClick={fetchAdminData}
+            title="Rafraîchir les données en direct"
           >
-            📥 Exporter CSV
+            🔄 Actualiser
           </button>
           <button
             className="admin-btn primary"
-            onClick={() => navigate('/admin')}
+            onClick={() => navigate('/bookings')}
           >
-            ⚡ Actions Rapides
+            📋 Toutes les Interventions
           </button>
         </div>
       </div>
 
       {/* Row of 6 Stats Cards */}
       <div className="admin-stats-grid">
-        {stats.map((s, idx) => (
+        {statsCards.map((s, idx) => (
           <div key={idx} className="stat-card">
             <div className="stat-card-top">
               <span className="stat-label">{s.label}</span>
@@ -206,7 +218,7 @@ export const AdminDashboard: React.FC = () => {
           <div className="panel-header">
             <div>
               <h2 className="panel-title">Évolution des Revenus Plateforme</h2>
-              <div className="panel-subtitle">Volume des transactions mensuelles brutes (6 derniers mois)</div>
+              <div className="panel-subtitle">Transactions complétées enregistrées en base</div>
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>
               <button
@@ -258,16 +270,16 @@ export const AdminDashboard: React.FC = () => {
           <div className="panel-header">
             <div>
               <h2 className="panel-title">Top Catégories</h2>
-              <div className="panel-subtitle">Répartition par volume de missions</div>
+              <div className="panel-subtitle">Répartition par volume de missions réelles</div>
             </div>
           </div>
 
           <div className="categories-list">
-            {categories.map((cat, i) => (
+            {topCategories.map((cat, i) => (
               <div key={i} className="category-row-item">
                 <div className="category-name-info">
                   <span>{cat.name}</span>
-                  <span className="category-pct">{cat.count} missions ({cat.pct}%)</span>
+                  <span className="category-pct">{cat.count} mission{cat.count > 1 ? 's' : ''} ({cat.pct}%)</span>
                 </div>
                 <div className="category-progress-track">
                   <div
@@ -285,54 +297,92 @@ export const AdminDashboard: React.FC = () => {
       <div className="admin-panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Dernières Réservations</h2>
-            <div className="panel-subtitle">Transactions récentes soumises ou en cours de traitement</div>
+            <h2 className="panel-title">Dernières Réservations d'Interventions</h2>
+            <div className="panel-subtitle">Données réelles des clients et prestataires</div>
           </div>
           <button
             className="table-action-btn"
-            onClick={() => navigate('/admin/providers')}
+            onClick={() => navigate('/bookings')}
           >
-            Voir toutes les réservations →
+            Voir toutes les interventions ({totalBks}) →
           </button>
         </div>
 
-        <div className="admin-table-container">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Réf</th>
-                <th>Client</th>
-                <th>Prestataire</th>
-                <th>Service</th>
-                <th>Montant</th>
-                <th>Statut</th>
-                <th>Date</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentBookings.map((b) => (
-                <tr key={b.id}>
-                  <td style={{ fontWeight: 700, color: '#2563EB' }}>{b.id}</td>
-                  <td>{b.client}</td>
-                  <td>{b.provider}</td>
-                  <td>{b.service}</td>
-                  <td style={{ fontWeight: 700 }}>{b.amount.toFixed(2)} €</td>
-                  <td>{getStatusBadge(b.status)}</td>
-                  <td style={{ color: '#6B7280', fontSize: '0.82rem' }}>{b.date}</td>
-                  <td>
-                    <button
-                      className="table-action-btn"
-                      onClick={() => navigate('/admin/disputes')}
-                    >
-                      Détails
-                    </button>
-                  </td>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '36px', color: '#64748B' }}>
+            Chargement des réservations depuis la base de données...
+          </div>
+        ) : bookings.length === 0 ? (
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '40px 20px',
+              color: '#64748B',
+              background: '#F8FAFC',
+              borderRadius: '8px',
+            }}
+          >
+            Aucune intervention enregistrée dans la base de données.
+          </div>
+        ) : (
+          <div className="admin-table-container">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Réf</th>
+                  <th>Client</th>
+                  <th>Prestataire</th>
+                  <th>Service</th>
+                  <th>Montant</th>
+                  <th>Statut</th>
+                  <th>Date</th>
+                  <th>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {bookings.map((b) => {
+                  const clientName = b.client?.name || 'Client';
+                  const provName = b.provider?.name || 'En attente d’attribution';
+                  const dateStr = b.scheduledDate
+                    ? new Date(b.scheduledDate).toLocaleDateString('fr-FR', {
+                        day: 'numeric',
+                        month: 'short',
+                      })
+                    : b.createdAt
+                    ? new Date(b.createdAt).toLocaleDateString('fr-FR', {
+                        day: 'numeric',
+                        month: 'short',
+                      })
+                    : 'N/A';
+
+                  return (
+                    <tr key={b.id}>
+                      <td style={{ fontWeight: 700, color: '#2563EB' }}>
+                        {b.referenceNumber || b.id.slice(0, 8)}
+                      </td>
+                      <td>{clientName}</td>
+                      <td>{provName}</td>
+                      <td>{b.serviceCategory}</td>
+                      <td style={{ fontWeight: 700 }}>
+                        {(b.pricing?.total || 0).toFixed(2)} €
+                      </td>
+                      <td>{getStatusBadge(b.status)}</td>
+                      <td style={{ color: '#6B7280', fontSize: '0.82rem' }}>{dateStr}</td>
+                      <td>
+                        <button
+                          className="table-action-btn"
+                          onClick={() => navigate(`/bookings/${b.id}`)}
+                        >
+                          Détails
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

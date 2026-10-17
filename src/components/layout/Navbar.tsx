@@ -159,7 +159,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ) : (
                     <div className="avatar-fallback">{initials}</div>
                   )}
-                  <span className="user-name-preview">{currentUser.firstName}</span>
+                  <span className="user-name-preview">
+                    {currentUser.firstName || currentUser.name?.split(' ')[0] || 'Mon Compte'}
+                  </span>
                   <span className={`dropdown-arrow ${isDropdownOpen ? 'open' : ''}`}>▼</span>
                 </button>
 
@@ -167,7 +169,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="user-dropdown">
                     <div className="dropdown-header">
                       <div className="dropdown-user-name">
-                        {currentUser.firstName} {currentUser.lastName}
+                        {currentUser.name || `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim() || 'Utilisateur'}
                       </div>
                       <div className="dropdown-user-email">{currentUser.email}</div>
                       <span className="dropdown-user-role">{currentUser.role}</span>
@@ -179,6 +181,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <Link to="/provider/dashboard" className="dropdown-item">
                             <span>📈</span> Tableau de bord Pro
                           </Link>
+                          <Link to="/bookings" className="dropdown-item">
+                            <span>🛠️</span> Mes Interventions
+                          </Link>
                           <Link to="/provider/profile" className="dropdown-item">
                             <span>🪪</span> Mon Profil Pro
                           </Link>
@@ -187,6 +192,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <>
                           <Link to="/admin" className="dropdown-item">
                             <span>⚙️</span> Console Admin
+                          </Link>
+                          <Link to="/bookings" className="dropdown-item">
+                            <span>📋</span> Toutes les Interventions
                           </Link>
                           <Link to="/admin/providers" className="dropdown-item">
                             <span>👥</span> Prestataires

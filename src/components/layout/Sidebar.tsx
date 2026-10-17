@@ -29,26 +29,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const clientNavItems: NavItem[] = [
     { label: 'Tableau de bord', to: '/dashboard', icon: '📊' },
     { label: 'Réserver un service', to: '/booking/new', icon: '📅' },
+    { label: 'Mes interventions', to: '/bookings', icon: '📋' },
     { label: 'Parcourir services', to: '/services', icon: '🔍' },
-    { label: 'Mes messages', to: '/chat/general', icon: '💬', badge: 2 },
-    { label: 'Notifications', to: '/notifications', icon: '🔔', badge: 3 },
+    { label: 'Notifications', to: '/notifications', icon: '🔔', badge: 1 },
     { label: 'Mon profil', to: '/profile', icon: '👤' },
   ];
 
   const providerNavItems: NavItem[] = [
     { label: 'Dashboard Pro', to: '/provider/dashboard', icon: '📈' },
-    { label: 'Interventions', to: '/dashboard', icon: '🛠️' },
+    { label: 'Mes Interventions', to: '/bookings', icon: '🛠️' },
     { label: 'Mon Profil Pro', to: '/provider/me', icon: '⭐' },
-    { label: 'Messagerie', to: '/chat/current', icon: '💬', badge: 1 },
     { label: 'Notifications', to: '/notifications', icon: '🔔' },
   ];
 
   const adminNavItems: NavItem[] = [
     { label: 'Vue d’ensemble', to: '/admin', icon: '🏢' },
+    { label: 'Toutes les interventions', to: '/bookings', icon: '📋' },
     { label: 'Prestataires', to: '/admin/providers', icon: '👥' },
     { label: 'Litiges', to: '/admin/disputes', icon: '⚖️', badge: 4 },
     { label: 'Analytiques', to: '/admin/analytics', icon: '📉' },
-    { label: 'Tous les services', to: '/services', icon: '🗂️' },
   ];
 
   const getNavItems = () => {

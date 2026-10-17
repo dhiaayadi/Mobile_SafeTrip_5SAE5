@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './NewBooking.css';
 import type { Provider, ServiceCategory, UrgencyLevel, TimeSlot } from '../../types';
@@ -7,16 +7,55 @@ export const NewBooking: React.FC = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<number>(1);
 
+  // Dynamic today ISO date
+  const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
+
   // Form State
   const [selectedCategory, setSelectedCategory] = useState<string>('plomberie');
   const [description, setDescription] = useState<string>('');
   const [urgency, setUrgency] = useState<UrgencyLevel>('normal');
-  const [address, setAddress] = useState<string>('15 Rue de Rivoli, 75001 Paris');
+  const [address, setAddress] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('homecare_active_user');
+      const u = saved ? JSON.parse(saved) : null;
+      if (u?.address_street || u?.address_city) {
+        return `${u.address_street || ''}, ${u.address_city || ''}`.trim().replace(/^,|,$/g, '');
+      }
+    } catch {}
+    return '15 Rue de la Liberté, Tunis';
+  });
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
-  const [selectedProviderId, setSelectedProviderId] = useState<string>('p1');
-  const [selectedDate, setSelectedDate] = useState<string>('2024-10-18');
+  const [selectedProviderId, setSelectedProviderId] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>('slot-2');
   const [isConfirmed, setIsConfirmed] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string>('');
+  const [createdBooking, setCreatedBooking] = useState<any>(null);
+
+  // Providers from real database
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [loadingProviders, setLoadingProviders] = useState<boolean>(true);
+
+  useEffect(() => {
+    const fetchProviders = async () => {
+      try {
+        const res = await fetch('http://localhost:5000/api/providers');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.providers && data.providers.length > 0) {
+            setProviders(data.providers);
+            setSelectedProviderId(data.providers[0].id);
+          }
+        }
+      } catch (err) {
+        console.error('Erreur chargement prestataires:', err);
+      } finally {
+        setLoadingProviders(false);
+      }
+    };
+    fetchProviders();
+  }, []);
 
   const categories: ServiceCategory[] = [
     { id: 'plomberie', name: 'Plomberie', icon: '🔧', description: 'Fuite d’eau, tuyauterie, robinetterie, chauffe-eau', priceStart: '45€' },
@@ -36,89 +75,58 @@ export const NewBooking: React.FC = () => {
     { level: 'emergency', label: 'Urgence Immédiate (2h)', desc: 'Artisan dépêché en moins de 120 minutes', surcharge: 50, badgeColor: '#EF4444' }
   ];
 
-  const recommendedProviders: Provider[] = [
-    {
-      id: 'p1',
-      name: 'Laurent Moreau',
-      email: 'l.moreau@artisan.fr',
-      phone: '06 78 90 12 34',
-      role: 'provider',
-      avatarUrl: '👨‍🔧',
-      title: 'Plombier Chauffagiste Certifié',
-      rating: 4.9,
-      reviewsCount: 148,
-      hourlyRate: 55,
-      trustScore: 98,
-      responseTime: '15 min',
-      completedJobs: 412,
-      verified: true,
-      badges: ['Vérifié', 'Top Prestataire', 'Assurance Décennale'],
-      specialties: ['Plomberie', 'Chauffe-eau'],
-      distance: '1.8 km de votre adresse'
-    },
-    {
-      id: 'p2',
-      name: 'Élodie Bernard',
-      email: 'elodie.b@depannage.fr',
-      phone: '06 11 22 33 44',
-      role: 'provider',
-      avatarUrl: '👩‍🔧',
-      title: 'Artisane Plombière Dépanneuse',
-      rating: 4.8,
-      reviewsCount: 96,
-      hourlyRate: 50,
-      trustScore: 95,
-      responseTime: '20 min',
-      completedJobs: 230,
-      verified: true,
-      badges: ['Vérifié', 'Super Réactif'],
-      specialties: ['Plomberie', 'Sanitaire'],
-      distance: '2.5 km de votre adresse'
-    },
-    {
-      id: 'p3',
-      name: 'Sébastien Klein',
-      email: 's.klein@services.fr',
-      phone: '06 55 44 33 22',
-      role: 'provider',
-      avatarUrl: '🧑‍🔧',
-      title: 'Expert Rénovation & Urgence',
-      rating: 4.95,
-      reviewsCount: 210,
-      hourlyRate: 60,
-      trustScore: 99,
-      responseTime: '10 min',
-      completedJobs: 580,
-      verified: true,
-      badges: ['Vérifié', 'Artisan d’Or', 'Garantie Totale'],
-      specialties: ['Plomberie', 'Canalisations'],
-      distance: '3.1 km de votre adresse'
+  // Dynamic calendar dates starting today
+  const calendarDays = useMemo(() => {
+    const days = [];
+    const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      const iso = d.toISOString().split('T')[0];
+      days.push({
+        date: iso,
+        dayName: dayNames[d.getDay()],
+        dayNum: String(d.getDate()).padStart(2, '0'),
+      });
     }
-  ];
-
-  const calendarDays = [
-    { date: '2024-10-17', dayName: 'Jeu', dayNum: '17' },
-    { date: '2024-10-18', dayName: 'Ven', dayNum: '18' },
-    { date: '2024-10-19', dayName: 'Sam', dayNum: '19' },
-    { date: '2024-10-21', dayName: 'Lun', dayNum: '21' },
-    { date: '2024-10-22', dayName: 'Mar', dayNum: '22' }
-  ];
+    return days;
+  }, []);
 
   const timeSlots: TimeSlot[] = [
     { id: 'slot-1', date: selectedDate, startTime: '08:30', endTime: '10:30', available: true },
     { id: 'slot-2', date: selectedDate, startTime: '11:00', endTime: '13:00', available: true },
-    { id: 'slot-3', date: selectedDate, startTime: '14:00', endTime: '16:00', available: false },
+    { id: 'slot-3', date: selectedDate, startTime: '14:00', endTime: '16:00', available: true },
     { id: 'slot-4', date: selectedDate, startTime: '16:30', endTime: '18:30', available: true },
     { id: 'slot-5', date: selectedDate, startTime: '19:00', endTime: '21:00', available: true }
   ];
 
-  // Price calculations
-  const chosenProvider = recommendedProviders.find((p) => p.id === selectedProviderId) || recommendedProviders[0];
+  // Fallback default provider if db empty
+  const defaultProvider: Provider = {
+    id: 'default',
+    name: 'Artisan Partenaire HomeCare',
+    email: 'contact@homecare.com',
+    phone: '+216 70 000 000',
+    role: 'provider',
+    avatarUrl: '👨‍🔧',
+    title: 'Professionnel Agréé',
+    rating: 4.9,
+    reviewsCount: 120,
+    hourlyRate: 50,
+    trustScore: 98,
+    responseTime: '~30 min',
+    completedJobs: 210,
+    verified: true,
+    badges: ['Vérifié', 'Garantie Décennale'],
+    specialties: ['Général'],
+    distance: 'Proche de vous'
+  };
+
+  const chosenProvider = providers.find((p) => p.id === selectedProviderId) || providers[0] || defaultProvider;
   const chosenUrgencyObj = urgencyOptions.find((u) => u.level === urgency) || urgencyOptions[1];
   const chosenCategoryObj = categories.find((c) => c.id === selectedCategory) || categories[0];
   const chosenTimeSlotObj = timeSlots.find((s) => s.id === selectedTimeSlot) || timeSlots[0];
 
-  const basePrice = chosenProvider.hourlyRate;
+  const basePrice = chosenProvider.hourlyRate || 50;
   const urgencyFee = chosenUrgencyObj.surcharge;
   const platformFee = 4.90;
   const totalPrice = basePrice + urgencyFee + platformFee;
@@ -133,11 +141,78 @@ export const NewBooking: React.FC = () => {
     setUploadedPhotos(uploadedPhotos.filter((_, i) => i !== idx));
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
     } else {
-      setIsConfirmed(true);
+      // Step 5: Save directly into PostgreSQL database!
+      setIsSubmitting(true);
+      setSubmitError('');
+      try {
+        const token = localStorage.getItem('homecare_token');
+        const activeUserStr = localStorage.getItem('homecare_active_user');
+        let activeUserId: string | null = null;
+        try {
+          if (activeUserStr) {
+            const u = JSON.parse(activeUserStr);
+            activeUserId = u.id;
+          }
+        } catch {}
+
+        const bookingPayload = {
+          serviceCategory: chosenCategoryObj.name,
+          serviceIcon: chosenCategoryObj.icon,
+          description: description.trim() || `Intervention ${chosenCategoryObj.name}`,
+          urgency: urgency,
+          scheduledDate: selectedDate,
+          scheduledTime: chosenTimeSlotObj.startTime,
+          address: address.trim() || 'Adresse par défaut',
+          providerId: chosenProvider?.id && chosenProvider.id !== 'default' ? chosenProvider.id : null,
+          clientId: activeUserId,
+          basePrice: basePrice,
+          urgencyFee: urgencyFee,
+          platformFee: platformFee,
+          total: totalPrice,
+        };
+
+        const reqHeaders: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (token) {
+          reqHeaders['Authorization'] = `Bearer ${token}`;
+        }
+
+        let res: Response;
+        try {
+          res = await fetch('/api/bookings', {
+            method: 'POST',
+            headers: reqHeaders,
+            body: JSON.stringify(bookingPayload),
+          });
+          if (!res.ok && res.status !== 404 && res.status !== 502) {
+            // response received
+          }
+        } catch {
+          res = await fetch('http://localhost:5000/api/bookings', {
+            method: 'POST',
+            headers: reqHeaders,
+            body: JSON.stringify(bookingPayload),
+          });
+        }
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Erreur lors de l\'enregistrement dans la base de données');
+        }
+
+        setCreatedBooking(data.booking);
+        setIsConfirmed(true);
+      } catch (err: any) {
+        console.error('Erreur réservation:', err);
+        setSubmitError(err.message || 'Impossible de contacter le serveur');
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -150,31 +225,33 @@ export const NewBooking: React.FC = () => {
   return (
     <div className="hc-booking-page">
       <div className="hc-booking-container">
-        {/* Progress Bar Top */}
-        <div className="hc-booking-header">
-          <div className="hc-booking-title-row">
-            <div>
-              <span className="hc-booking-badge">Module Réservation</span>
-              <h1 className="hc-booking-title">Nouvelle Demande d'Intervention</h1>
+        {/* Progress Bar Top - Only show when NOT confirmed */}
+        {!isConfirmed && (
+          <div className="hc-booking-header">
+            <div className="hc-booking-title-row">
+              <div>
+                <span className="hc-booking-badge">Module Réservation</span>
+                <h1 className="hc-booking-title">Nouvelle Demande d'Intervention</h1>
+              </div>
+              <span className="hc-step-counter">Étape {currentStep} sur 5</span>
             </div>
-            <span className="hc-step-counter">Étape {currentStep} sur 5</span>
-          </div>
 
-          <div className="hc-progress-track">
-            <div
-              className="hc-progress-fill"
-              style={{ width: `${(currentStep / 5) * 100}%` }}
-            ></div>
-          </div>
+            <div className="hc-progress-track">
+              <div
+                className="hc-progress-fill"
+                style={{ width: `${(currentStep / 5) * 100}%` }}
+              ></div>
+            </div>
 
-          <div className="hc-steps-horizontal">
-            <div className={`hc-step-dot-label ${currentStep >= 1 ? 'active' : ''}`}>1. Catégorie</div>
-            <div className={`hc-step-dot-label ${currentStep >= 2 ? 'active' : ''}`}>2. Description</div>
-            <div className={`hc-step-dot-label ${currentStep >= 3 ? 'active' : ''}`}>3. Prestataire</div>
-            <div className={`hc-step-dot-label ${currentStep >= 4 ? 'active' : ''}`}>4. Créneau</div>
-            <div className={`hc-step-dot-label ${currentStep >= 5 ? 'active' : ''}`}>5. Confirmation</div>
+            <div className="hc-steps-horizontal">
+              <div className={`hc-step-dot-label ${currentStep >= 1 ? 'active' : ''}`}>1. Catégorie</div>
+              <div className={`hc-step-dot-label ${currentStep >= 2 ? 'active' : ''}`}>2. Description</div>
+              <div className={`hc-step-dot-label ${currentStep >= 3 ? 'active' : ''}`}>3. Prestataire</div>
+              <div className={`hc-step-dot-label ${currentStep >= 4 ? 'active' : ''}`}>4. Créneau</div>
+              <div className={`hc-step-dot-label ${currentStep >= 5 ? 'active' : ''}`}>5. Confirmation</div>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Success Confirmation View */}
         {isConfirmed ? (
@@ -188,7 +265,9 @@ export const NewBooking: React.FC = () => {
             <div className="hc-success-summary-card">
               <div className="hc-summary-row">
                 <span>Numéro de dossier :</span>
-                <strong>HC-2024-9182</strong>
+                <strong style={{ color: '#2563EB', fontSize: '1.05rem' }}>
+                  #{createdBooking?.referenceNumber || createdBooking?.reference_number || 'HC-2026-ENR'}
+                </strong>
               </div>
               <div className="hc-summary-row">
                 <span>Prestation :</span>
@@ -208,7 +287,9 @@ export const NewBooking: React.FC = () => {
               </div>
               <div className="hc-summary-row total">
                 <span>Total estimé :</span>
-                <strong className="text-primary">{totalPrice.toFixed(2)} €</strong>
+                <strong className="text-primary">
+                  {(createdBooking?.pricing?.total || totalPrice).toFixed(2)} €
+                </strong>
               </div>
             </div>
 
@@ -216,7 +297,7 @@ export const NewBooking: React.FC = () => {
               <button
                 type="button"
                 className="hc-btn hc-btn-primary"
-                onClick={() => navigate('/tracking/HC-2026-8942')}
+                onClick={() => navigate(`/tracking/${createdBooking?.referenceNumber || createdBooking?.id || ''}`)}
               >
                 Suivre l'intervention en direct (GPS)
               </button>
@@ -367,46 +448,66 @@ export const NewBooking: React.FC = () => {
                 </p>
 
                 <div className="hc-providers-cards-list">
-                  {recommendedProviders.map((prov) => {
-                    const isSelected = selectedProviderId === prov.id;
-                    return (
-                      <div
-                        key={prov.id}
-                        className={`hc-prov-choice-card ${isSelected ? 'selected' : ''}`}
-                        onClick={() => setSelectedProviderId(prov.id)}
-                      >
-                        <div className="hc-choice-avatar">
-                          <span>{prov.avatarUrl}</span>
-                        </div>
+                  {loadingProviders ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#64748B' }}>
+                      Chargement des artisans depuis la base de données...
+                    </div>
+                  ) : providers.length === 0 ? (
+                    <div style={{ padding: '24px', textAlign: 'center', color: '#64748B' }}>
+                      Aucun artisan vérifié disponible pour le moment.
+                    </div>
+                  ) : (
+                    providers.map((prov) => {
+                      const isSelected = selectedProviderId === prov.id;
+                      const avatarContent = prov.avatarUrl ? (
+                        prov.avatarUrl.startsWith('http') ? (
+                          <img src={prov.avatarUrl} alt={prov.name} style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover' }} />
+                        ) : (
+                          prov.avatarUrl
+                        )
+                      ) : (
+                        '👨‍🔧'
+                      );
 
-                        <div className="hc-choice-details">
-                          <div className="hc-choice-name-row">
-                            <h3 className="hc-choice-name">{prov.name}</h3>
-                            <span className="hc-choice-rating">★ {prov.rating} ({prov.reviewsCount})</span>
+                      return (
+                        <div
+                          key={prov.id}
+                          className={`hc-prov-choice-card ${isSelected ? 'selected' : ''}`}
+                          onClick={() => setSelectedProviderId(prov.id)}
+                        >
+                          <div className="hc-choice-avatar">
+                            <span>{avatarContent}</span>
                           </div>
-                          <div className="hc-choice-title">{prov.title}</div>
-                          <div className="hc-choice-meta">
-                            <span>📍 {prov.distance}</span>
-                            <span>•</span>
-                            <span>⏱️ Réponse {prov.responseTime}</span>
-                            <span>•</span>
-                            <span>🔧 {prov.completedJobs} interventions</span>
-                          </div>
-                        </div>
 
-                        <div className="hc-choice-pricing">
-                          <span className="hc-choice-rate">{prov.hourlyRate}€</span>
-                          <span className="hc-choice-rate-sub">/ heure</span>
-                          <button
-                            type="button"
-                            className={`hc-choice-btn ${isSelected ? 'active' : ''}`}
-                          >
-                            {isSelected ? 'Sélectionné ✓' : 'Choisir'}
-                          </button>
+                          <div className="hc-choice-details">
+                            <div className="hc-choice-name-row">
+                              <h3 className="hc-choice-name">{prov.name}</h3>
+                              <span className="hc-choice-rating">★ {prov.rating || 5.0} ({prov.reviewsCount || 0})</span>
+                            </div>
+                            <div className="hc-choice-title">{prov.title || prov.specialty || 'Artisan Qualifié'}</div>
+                            <div className="hc-choice-meta">
+                              <span>📍 {prov.distance || 'Tunis'}</span>
+                              <span>•</span>
+                              <span>⏱️ Réponse {prov.responseTime || '~30 min'}</span>
+                              <span>•</span>
+                              <span>🔧 {prov.completedJobs || 120} interventions</span>
+                            </div>
+                          </div>
+
+                          <div className="hc-choice-pricing">
+                            <span className="hc-choice-rate">{prov.hourlyRate || 50}€</span>
+                            <span className="hc-choice-rate-sub">/ heure</span>
+                            <button
+                              type="button"
+                              className={`hc-choice-btn ${isSelected ? 'active' : ''}`}
+                            >
+                              {isSelected ? 'Sélectionné ✓' : 'Choisir'}
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </div>
             )}
@@ -539,12 +640,20 @@ export const NewBooking: React.FC = () => {
               </div>
             )}
 
+            {/* Error Message */}
+            {submitError && (
+              <div style={{ margin: '16px 0', padding: '12px 16px', background: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: '8px', color: '#991B1B', fontSize: '0.9rem' }}>
+                ⚠️ {submitError}
+              </div>
+            )}
+
             {/* Stepper Navigation Buttons */}
             <div className="hc-booking-nav-footer">
               {currentStep > 1 ? (
                 <button
                   type="button"
                   className="hc-btn hc-btn-secondary"
+                  disabled={isSubmitting}
                   onClick={handlePrev}
                 >
                   ← Étape précédente
@@ -556,9 +665,14 @@ export const NewBooking: React.FC = () => {
               <button
                 type="button"
                 className="hc-btn hc-btn-primary hc-btn-next-step"
+                disabled={isSubmitting}
                 onClick={handleNext}
               >
-                {currentStep === 5 ? 'Confirmer la réservation ✓' : 'Étape suivante →'}
+                {isSubmitting
+                  ? 'Enregistrement dans la base...'
+                  : currentStep === 5
+                  ? 'Confirmer la réservation ✓'
+                  : 'Étape suivante →'}
               </button>
             </div>
           </div>

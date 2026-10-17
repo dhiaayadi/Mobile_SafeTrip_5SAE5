@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import './TrackingView.css';
 
 interface TimelineEvent {
@@ -10,79 +10,169 @@ interface TimelineEvent {
 }
 
 export const TrackingView: React.FC = () => {
+  const { bookingId } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
-  // Current step in the service lifecycle
+
+  const [booking, setBooking] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(1);
   const [etaMinutes, setEtaMinutes] = useState<number>(12);
   const [showCallModal, setShowCallModal] = useState<boolean>(false);
   const [showCancelModal, setShowCancelModal] = useState<boolean>(false);
   const [cancelReason, setCancelReason] = useState<string>('');
 
-  // Mock booking data
-  const booking: any = {
-    id: 'HC-2026-8942',
-    serviceTitle: 'Réparation de fuite d’eau cuisine',
-    category: 'Plomberie',
-    clientId: 'client-101',
-    clientName: 'Thomas Martin',
-    clientAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-    clientPhone: '+33 6 12 34 56 78',
-    providerId: 'prov-202',
-    providerName: 'Marc Dupont',
-    providerAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80',
-    providerPhone: '+33 6 98 76 54 32',
-    providerSpecialty: 'Plombier Chauffagiste Certifié',
-    date: '15 Octobre 2026',
-    time: '14:30',
-    address: '142 Avenue des Champs-Élysées, 75008 Paris',
-    status: 'provider_en_route',
-    amount: 85.0,
-    commission: 8.5,
-    total: 93.5,
-    durationHours: 1.5,
-    etaMinutes: 12,
-  };
-
   const steps = [
     { key: 'confirmed', label: 'Réservation confirmée' },
     { key: 'provider_en_route', label: 'En route' },
-    { key: 'on_site', label: 'Sur place' },
+    { key: 'provider_arrived', label: 'Sur place' },
     { key: 'in_progress', label: 'Intervention' },
     { key: 'completed', label: 'Terminé' },
   ];
+
+  useEffect(() => {
+    const fetchBookingData = async () => {
+      try {
+        setLoading(true);
+        const token = localStorage.getItem('homecare_token');
+        const idToFetch = bookingId || 'latest';
+        let url = `/api/bookings/${idToFetch}`;
+
+        if (idToFetch === 'latest') {
+          const listRes = await fetch('/api/bookings?limit=1', {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            if (listData.bookings && listData.bookings.length > 0) {
+              url = `/api/bookings/${listData.bookings[0].id}`;
+            }
+          }
+        }
+
+        const res = await fetch(url, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const b = data.booking;
+          setBooking(b);
+
+          // Map status to step index
+          if (b.status === 'completed') setCurrentStepIndex(4);
+          else if (b.status === 'in_progress') setCurrentStepIndex(3);
+          else if (b.status === 'provider_arrived') setCurrentStepIndex(2);
+          else if (b.status === 'provider_en_route') setCurrentStepIndex(1);
+          else setCurrentStepIndex(0);
+        }
+      } catch (err) {
+        console.error('Error fetching tracking booking:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBookingData();
+  }, [bookingId]);
 
   // Countdown effect simulation
   useEffect(() => {
     if (etaMinutes <= 0) return;
     const timer = setInterval(() => {
       setEtaMinutes((prev) => (prev > 1 ? prev - 1 : 1));
-    }, 60000); // ticks every minute
+    }, 60000);
     return () => clearInterval(timer);
   }, [etaMinutes]);
 
+  const handleStepClick = async (idx: number) => {
+    setCurrentStepIndex(idx);
+    const statusMap = ['confirmed', 'provider_en_route', 'provider_arrived', 'in_progress', 'completed'];
+    const newStatus = statusMap[idx];
+
+    if (booking?.id) {
+      try {
+        const token = localStorage.getItem('homecare_token');
+        await fetch(`/api/bookings/${booking.id}/status`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ status: newStatus }),
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    if (idx === 4) {
+      navigate(`/payment/${booking?.referenceNumber || booking?.id}`);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!booking?.id) return;
+    try {
+      const token = localStorage.getItem('homecare_token');
+      await fetch(`/api/bookings/${booking.id}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status: 'cancelled' }),
+      });
+      setShowCancelModal(false);
+      navigate('/bookings');
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="tracking-view-container" style={{ textAlign: 'center', padding: '80px 20px' }}>
+        <div style={{ fontSize: '2.5rem', marginBottom: '16px' }}>📍</div>
+        <h2>Connexion au suivi GPS en temps réel...</h2>
+        <p style={{ color: '#6B7280' }}>Récupération des coordonnées depuis la base PostgreSQL...</p>
+      </div>
+    );
+  }
+
+  if (!booking) {
+    return (
+      <div className="tracking-view-container" style={{ textAlign: 'center', padding: '80px 20px' }}>
+        <div style={{ fontSize: '2.5rem', marginBottom: '16px' }}>⚠️</div>
+        <h2>Intervention introuvable</h2>
+        <p style={{ color: '#6B7280', marginBottom: '24px' }}>
+          La réservation demandée n'existe pas ou a été supprimée.
+        </p>
+        <button className="btn-primary-action" onClick={() => navigate('/bookings')}>
+          ← Retour à mes réservations
+        </button>
+      </div>
+    );
+  }
+
+  const clientName = booking.client?.name || 'Client';
+  const providerName = booking.provider?.name || 'Artisan HomeCare';
+  const providerPhone = booking.provider?.phone || '+33 6 00 00 00 00';
+  const providerTitle = booking.provider?.title || 'Artisan Professionnel Vérifié';
+  const providerRating = booking.provider?.rating || 4.9;
+  const addressStr = booking.address || booking.client?.address || 'Adresse d’intervention';
+  const totalAmount = booking.pricing?.total || 0;
+
   const timelineEvents: TimelineEvent[] = [
     {
-      time: '14:18',
-      title: 'Prestataire en route',
-      description: 'Marc a pris la route à bord de son véhicule utilitaire (Renault Kangoo)',
+      time: 'En direct',
+      title: 'Position actuelle',
+      description: currentStepIndex >= 1 ? `${providerName} est en route vers votre adresse` : 'En attente de départ',
       status: currentStepIndex >= 1 ? 'completed' : 'pending',
     },
     {
-      time: '14:05',
-      title: 'Matériel préparé',
-      description: 'Pièces de rechange et outillage vérifiés',
-      status: currentStepIndex >= 1 ? 'completed' : 'pending',
-    },
-    {
-      time: '13:50',
-      title: 'Réservation confirmée',
-      description: 'La mission a été validée et le montant bloqué sous séquestre sécurisé',
-      status: 'completed',
-    },
-    {
-      time: '13:45',
-      title: 'Demande créée',
-      description: 'Devis initial de 85,00 € accepté par le client',
+      time: 'Prévu',
+      title: 'Réservation validée',
+      description: `Intervention de ${booking.serviceCategory} enregistrée`,
       status: 'completed',
     },
   ];
@@ -95,11 +185,11 @@ export const TrackingView: React.FC = () => {
       <div className="tracking-header">
         <div className="tracking-title-section">
           <div className="booking-ref-badge">
-            <span>Réf:</span> {booking.id}
+            <span>Réf:</span> {booking.referenceNumber || booking.id.slice(0, 8)}
           </div>
           <h1>Suivi en Temps Réel</h1>
           <p style={{ margin: '4px 0 0 0', color: '#6B7280', fontSize: '0.95rem' }}>
-            {booking.serviceTitle} • {booking.date} à {booking.time}
+            {booking.serviceCategory} • {booking.scheduledDate ? new Date(booking.scheduledDate).toLocaleDateString('fr-FR') : 'Date à convenir'} {booking.scheduledTime ? `à ${booking.scheduledTime}` : ''}
           </p>
         </div>
 
@@ -125,13 +215,8 @@ export const TrackingView: React.FC = () => {
                 key={step.key}
                 className="progress-step-item"
                 style={{ cursor: 'pointer' }}
-                onClick={() => {
-                  setCurrentStepIndex(idx);
-                  if (idx === 4) {
-                    navigate(`/payment/${booking.id}`);
-                  }
-                }}
-                title={idx === 4 ? 'Cliquer pour terminer et passer au paiement' : step.label}
+                onClick={() => handleStepClick(idx)}
+                title={`Cliquer pour simuler étape : ${step.label}`}
               >
                 <div
                   className={`step-node ${isCompleted ? 'completed' : ''} ${
@@ -158,14 +243,10 @@ export const TrackingView: React.FC = () => {
         {/* Left Column: Interactive Map Placeholder */}
         <div className="map-card">
           <div className="map-container">
-            {/* Grid overlay */}
             <div className="map-grid-overlay"></div>
-
-            {/* Simulated streets */}
             <div className="map-road-1"></div>
             <div className="map-road-2"></div>
 
-            {/* SVG Route Path */}
             <svg
               className="map-road-curved"
               viewBox="0 0 700 440"
@@ -185,12 +266,12 @@ export const TrackingView: React.FC = () => {
             <div className="map-eta-card">
               <div className="eta-icon-box">⏱️</div>
               <div>
-                <div className="eta-text-label">Arrivée estimée</div>
+                <div className="eta-text-label">Statut intervention</div>
                 <div className="eta-time-value">
                   {currentStepIndex === 0
                     ? 'En attente'
                     : currentStepIndex === 1
-                    ? `${etaMinutes} min`
+                    ? `${etaMinutes} min estimées`
                     : currentStepIndex === 2
                     ? 'Arrivé sur place'
                     : currentStepIndex === 3
@@ -200,7 +281,7 @@ export const TrackingView: React.FC = () => {
               </div>
             </div>
 
-            {/* Provider Vehicle Marker with animation */}
+            {/* Provider Vehicle Marker */}
             <div
               className="provider-moving-marker"
               style={{
@@ -210,21 +291,20 @@ export const TrackingView: React.FC = () => {
             >
               <div className="vehicle-pulse-ring"></div>
               <div className="vehicle-circle">🚗</div>
-              <div className="provider-tag">Marc Dupont</div>
+              <div className="provider-tag">{providerName}</div>
             </div>
 
             {/* Client Destination Pin */}
             <div className="client-destination-pin">
               <div className="pin-bubble-dest">
-                <span>📍</span> Votre Domicile
+                <span>📍</span> {clientName}
               </div>
               <div className="pin-icon-dest"></div>
             </div>
 
-            {/* Map control button */}
             <button
               className="map-recenter-btn"
-              onClick={() => alert('Carte recentrée sur la position du prestataire.')}
+              onClick={() => alert(`Position de ${providerName} actualisée.`)}
             >
               🎯 Recentrer
             </button>
@@ -236,7 +316,7 @@ export const TrackingView: React.FC = () => {
               <div className="loc-icon">🏠</div>
               <div>
                 <div className="loc-title">Adresse d'intervention</div>
-                <div className="loc-address">{booking.address}</div>
+                <div className="loc-address">{addressStr}</div>
               </div>
             </div>
 
@@ -251,7 +331,7 @@ export const TrackingView: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                Trajet fluide (3,4 km)
+                Signal GPS actif
               </span>
             </div>
           </div>
@@ -263,29 +343,41 @@ export const TrackingView: React.FC = () => {
           <div className="provider-card">
             <div className="provider-header-row">
               <div className="provider-avatar-wrap">
-                <img
-                  src={booking.providerAvatar}
-                  alt={booking.providerName}
-                  className="provider-avatar"
-                />
+                <div
+                  style={{
+                    width: '64px',
+                    height: '64px',
+                    borderRadius: '50%',
+                    background: '#1E40AF',
+                    color: '#fff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1.8rem',
+                  }}
+                >
+                  👨‍🔧
+                </div>
                 <span className="provider-verified-check" title="Identité et compétences vérifiées">
                   ✓
                 </span>
               </div>
               <div className="provider-name-info">
-                <h3>{booking.providerName}</h3>
-                <div className="provider-specialty">{booking.providerSpecialty}</div>
+                <h3>{providerName}</h3>
+                <div className="provider-specialty">{providerTitle}</div>
                 <div className="provider-rating-row">
                   <span className="star-filled">★</span>
-                  <span>4.9</span>
-                  <span style={{ color: '#6B7280', fontWeight: 'normal' }}>(124 avis)</span>
+                  <span>{providerRating}</span>
+                  <span style={{ color: '#6B7280', fontWeight: 'normal' }}>
+                    ({booking.provider?.reviewsCount || 12} avis)
+                  </span>
                 </div>
               </div>
             </div>
 
             <div className="provider-vehicle-info">
-              <span>🚗 Renault Kangoo Blanche</span>
-              <span style={{ fontWeight: 600 }}>AB-123-CD</span>
+              <span>🚗 Véhicule d'intervention</span>
+              <span style={{ fontWeight: 600 }}>Artisan Professionnel</span>
             </div>
 
             <div className="provider-actions-grid">
@@ -297,14 +389,23 @@ export const TrackingView: React.FC = () => {
               </button>
               <button
                 className="btn-secondary-action"
-                onClick={() => navigate('/chat/HC-2026-8942')}
+                onClick={() => navigate(`/bookings/${booking.referenceNumber || booking.id}`)}
               >
-                💬 Message
+                📋 Détails
               </button>
             </div>
 
             {currentStepIndex === 4 ? (
-              <div style={{ marginTop: '16px', padding: '14px', background: '#ECFDF5', border: '2px solid #10B981', borderRadius: '10px', textAlign: 'center' }}>
+              <div
+                style={{
+                  marginTop: '16px',
+                  padding: '14px',
+                  background: '#ECFDF5',
+                  border: '2px solid #10B981',
+                  borderRadius: '10px',
+                  textAlign: 'center',
+                }}
+              >
                 <div style={{ fontWeight: 700, color: '#065F46', marginBottom: '6px', fontSize: '1rem' }}>
                   🎉 Mission terminée !
                 </div>
@@ -313,10 +414,17 @@ export const TrackingView: React.FC = () => {
                 </p>
                 <button
                   className="btn-primary-action"
-                  style={{ background: '#059669', borderColor: '#059669', width: '100%', padding: '12px', fontWeight: 700, fontSize: '0.95rem' }}
-                  onClick={() => navigate(`/payment/${booking.id}`)}
+                  style={{
+                    background: '#059669',
+                    borderColor: '#059669',
+                    width: '100%',
+                    padding: '12px',
+                    fontWeight: 700,
+                    fontSize: '0.95rem',
+                  }}
+                  onClick={() => navigate(`/payment/${booking.referenceNumber || booking.id}`)}
                 >
-                  💳 Payer maintenant ({booking.total.toFixed(2)} €) →
+                  💳 Payer maintenant ({totalAmount.toFixed(2)} €) →
                 </button>
               </div>
             ) : (
@@ -351,71 +459,42 @@ export const TrackingView: React.FC = () => {
         </div>
       </div>
 
-      {/* Interactive Simulation Controls */}
-      <div className="sim-controls-bar">
-        <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#374151' }}>
-          🎮 Démonstration interactive de la progression :
-        </span>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {steps.map((st, i) => (
-            <button
-              key={st.key}
-              className="sim-btn"
-              style={{
-                backgroundColor: currentStepIndex === i ? (i === 4 ? '#059669' : '#2563EB') : '#FFFFFF',
-                color: currentStepIndex === i ? '#FFFFFF' : '#374151',
-                borderColor: i === 4 ? '#059669' : undefined,
-                fontWeight: i === 4 ? 700 : undefined,
-              }}
-              onClick={() => {
-                setCurrentStepIndex(i);
-                if (i === 4) {
-                  navigate(`/payment/${booking.id}`);
-                }
-              }}
-            >
-              Étape {i + 1} : {st.label} {i === 4 ? '💳' : ''}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* Call Modal */}
       {showCallModal && (
-        <div className="tracking-modal-backdrop" onClick={() => setShowCallModal(false)}>
-          <div className="tracking-modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Appel téléphonique</h3>
-              <button className="modal-close-btn" onClick={() => setShowCallModal(false)}>
-                ✕
-              </button>
-            </div>
-            <p>Numéro masqué et sécurisé via la passerelle HomeCare :</p>
+        <div className="tracking-modal-backdrop">
+          <div className="tracking-modal-card">
+            <h3>Appeler l'artisan</h3>
+            <p style={{ color: '#4B5563', margin: '10px 0 20px 0' }}>
+              Numéro de contact pour <strong>{providerName}</strong> :
+            </p>
             <div
               style={{
-                fontSize: '1.4rem',
+                background: '#F3F4F6',
+                padding: '12px',
+                borderRadius: '8px',
+                fontSize: '1.2rem',
                 fontWeight: 700,
                 textAlign: 'center',
-                margin: '20px 0',
-                color: '#2563EB',
-                padding: '12px',
-                background: '#EFF6FF',
-                borderRadius: '8px',
+                letterSpacing: '1px',
+                marginBottom: '20px',
               }}
             >
-              {booking.providerPhone}
+              {providerPhone}
             </div>
-            <p style={{ fontSize: '0.85rem', color: '#6B7280' }}>
-              Vos coordonnées personnelles restent confidentielles pendant tout l'échange.
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
               <button
-                className="btn-primary-action"
-                style={{ width: '100%' }}
+                className="btn-secondary-action"
                 onClick={() => setShowCallModal(false)}
               >
                 Fermer
               </button>
+              <a
+                href={`tel:${providerPhone}`}
+                className="btn-primary-action"
+                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+              >
+                Composer le numéro
+              </a>
             </div>
           </div>
         </div>
@@ -423,64 +502,37 @@ export const TrackingView: React.FC = () => {
 
       {/* Cancel Modal */}
       {showCancelModal && (
-        <div className="tracking-modal-backdrop" onClick={() => setShowCancelModal(false)}>
-          <div className="tracking-modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Annulation de la réservation</h3>
-              <button className="modal-close-btn" onClick={() => setShowCancelModal(false)}>
-                ✕
-              </button>
-            </div>
-            <p style={{ fontSize: '0.9rem', color: '#4B5563' }}>
-              Attention : l'annulation à moins de 2 heures du rendez-vous peut entraîner des frais
-              selon nos conditions générales.
+        <div className="tracking-modal-backdrop">
+          <div className="tracking-modal-card">
+            <h3>Confirmer l'annulation</h3>
+            <p style={{ color: '#4B5563', margin: '10px 0 16px 0' }}>
+              Êtes-vous certain de vouloir annuler cette intervention #{booking.referenceNumber || booking.id.slice(0, 8)} ?
             </p>
-            <div style={{ marginTop: '14px' }}>
-              <label
-                style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '6px' }}
-              >
-                Motif d'annulation :
-              </label>
-              <select
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px',
-                  borderRadius: '8px',
-                  border: '1px solid #D1D5DB',
-                  fontSize: '0.9rem',
-                }}
-              >
-                <option value="">Sélectionnez un motif...</option>
-                <option value="emergency">Imprévu / Urgence personnelle</option>
-                <option value="provider_late">Retard trop important du prestataire</option>
-                <option value="solved">Problème déjà résolu par moi-même</option>
-                <option value="other">Autre motif</option>
-              </select>
-            </div>
-            <div
+            <textarea
+              placeholder="Motif d'annulation (optionnel)..."
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
               style={{
-                display: 'flex',
-                gap: '10px',
-                justifyContent: 'flex-end',
-                marginTop: '24px',
+                width: '100%',
+                padding: '10px',
+                borderRadius: '8px',
+                border: '1px solid #D1D5DB',
+                fontSize: '0.88rem',
+                marginBottom: '16px',
+                boxSizing: 'border-box',
               }}
-            >
+            />
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
               <button
                 className="btn-secondary-action"
                 onClick={() => setShowCancelModal(false)}
               >
-                Conserver la réservation
+                Retour
               </button>
               <button
                 className="btn-cancel-action"
-                style={{ width: 'auto' }}
-                onClick={() => {
-                  alert('Votre réservation a été annulée. Un remboursement a été initié.');
-                  setShowCancelModal(false);
-                  navigate('/bookings');
-                }}
+                style={{ margin: 0 }}
+                onClick={handleCancel}
               >
                 Confirmer l'annulation
               </button>

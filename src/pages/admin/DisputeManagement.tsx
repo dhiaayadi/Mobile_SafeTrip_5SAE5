@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { DisputeItem, DisputeStatus } from '../../types';
-import { AuthContext } from '../../App';
 import './DisputeManagement.css';
 
 const API_URL = 'http://localhost:5000/api';
 
 export const DisputeManagement: React.FC = () => {
-  const { user } = useContext(AuthContext);
   const [statusFilter, setStatusFilter] = useState<'all' | DisputeStatus>('all');
   const [resolutionChoice, setResolutionChoice] = useState<
     'full_refund' | 'partial_refund' | 'payout_provider' | 'mediation'

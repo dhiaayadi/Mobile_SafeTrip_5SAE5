@@ -8,7 +8,15 @@ export const PaymentView: React.FC = () => {
   const { bookingId } = useParams<{ bookingId?: string }>();
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethodType>('credit_card');
   const [cardNumber, setCardNumber] = useState<string>('4532 •••• •••• 8842');
-  const [cardHolder, setCardHolder] = useState<string>('THOMAS MARTIN');
+  const [cardHolder, setCardHolder] = useState<string>(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('homecare_active_user') || '{}');
+      const fullName = (u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim());
+      return fullName ? fullName.toUpperCase() : 'CLIENT';
+    } catch {
+      return 'CLIENT';
+    }
+  });
   const [cardExpiry, setCardExpiry] = useState<string>('08/28');
   const [cardCvv, setCardCvv] = useState<string>('•••');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
