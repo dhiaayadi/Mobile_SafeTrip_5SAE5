@@ -106,6 +106,7 @@ public class TrackingController {
                                cu.id as client_id, cu.first_name as client_first_name, cu.last_name as client_last_name,
                                cu.email as client_email, cu.phone as client_phone,
                                pu.id as provider_id, pu.first_name as provider_first_name, pu.last_name as provider_last_name,
+                               pu.email as provider_email,
                                pu.phone as provider_phone,
                                p.business_name, p.specialty, p.location_city
                         FROM bookings b
@@ -118,7 +119,7 @@ public class TrackingController {
                     rows = jdbcTemplate.queryForList(providerBookingSql, cleanEmail, userId != null ? userId : "");
                 }
 
-                if (rows.isEmpty()) {
+                if (rows.isEmpty() && isClientRole) {
                     // Try client booking
                     String clientBookingSql = """
                         SELECT b.id as booking_id, b.reference_number, b.service_category, b.description,
@@ -126,6 +127,7 @@ public class TrackingController {
                                cu.id as client_id, cu.first_name as client_first_name, cu.last_name as client_last_name,
                                cu.email as client_email, cu.phone as client_phone,
                                pu.id as provider_id, pu.first_name as provider_first_name, pu.last_name as provider_last_name,
+                               pu.email as provider_email,
                                pu.phone as provider_phone,
                                p.business_name, p.specialty, p.location_city
                         FROM bookings b
@@ -139,8 +141,8 @@ public class TrackingController {
                 }
             }
 
-            // 3. Fallback: latest booking in database
-            if (rows.isEmpty()) {
+            // 3. Fallback: latest booking in database (UNIQUEMENT si aucun utilisateur n'est spécifié)
+            if (rows.isEmpty() && (userEmail == null || userEmail.isBlank())) {
                 String fallbackSql = """
                     SELECT b.id as booking_id, b.reference_number, b.service_category, b.description,
                            b.status, b.address, b.notes, b.eta_minutes,
@@ -159,106 +161,115 @@ public class TrackingController {
             }
 
             if (!rows.isEmpty()) {
-                Map<String, Object> row = rows.get(0);
-                Map<String, Object> map = new ConcurrentHashMap<>();
-                map.put("id", 1L);
-                map.put("bookingId", String.valueOf(row.get("booking_id")));
-                String ref = (String) row.get("reference_number");
-                map.put("interventionCode", ref != null ? ref : "HC-2026-7939");
-
-                // Client name
-                String cFirst = (String) row.get("client_first_name");
-                String cLast = (String) row.get("client_last_name");
-                String clientFullName = (cFirst != null ? cFirst : "") + " " + (cLast != null ? cLast : "");
-                clientFullName = clientFullName.trim().isEmpty() ? "Eya Client" : capitalizeWords(clientFullName.trim());
-                map.put("clientId", 1L);
-                map.put("clientName", clientFullName);
-                String cPhone = (String) row.get("client_phone");
-                map.put("clientPhone", cPhone != null ? cPhone : "+216 29 745 698");
-                map.put("clientEmail", row.get("client_email") != null ? String.valueOf(row.get("client_email")) : "eyahermi44@gmail.com");
-
-                // Provider name
-                String pFirst = (String) row.get("provider_first_name");
-                String pLast = (String) row.get("provider_last_name");
-                String providerFullName = (pFirst != null ? pFirst : "") + " " + (pLast != null ? pLast : "");
-                providerFullName = providerFullName.trim().isEmpty() ? "Mohamed Pro" : capitalizeWords(providerFullName.trim());
-                map.put("providerId", 2L);
-                map.put("providerName", providerFullName);
-                String pPhone = (String) row.get("provider_phone");
-                map.put("providerPhone", pPhone != null ? pPhone : "+216 22 789 012");
-
-                // Domain & Specialty from DB (from providers.specialty or service_category)
-                String specialty = (String) row.get("specialty");
-                String category = (String) row.get("service_category");
-                String domain = specialty != null && !specialty.isBlank() ? specialty : (category != null ? category : "Plomberie");
-                domain = capitalizeWords(domain);
-                map.put("serviceCategory", domain);
-                map.put("specialty", domain);
-                map.put("serviceTitle", "Prestation de " + domain + " à domicile");
-
-                // Exact description written by client for this booking
-                String clientDesc = (String) row.get("description");
-                if (clientDesc == null || clientDesc.isBlank()) {
-                    clientDesc = (String) row.get("notes");
-                }
-                String exactDescription = clientDesc != null ? clientDesc.trim() : "";
-                map.put("description", exactDescription);
-                map.put("notes", exactDescription);
-
-                // Status & Address
-                String dbStatus = (String) row.get("status");
-                String status = "CONFIRMEE";
-                String label = "Réservation confirmée";
-                if ("provider_en_route".equalsIgnoreCase(dbStatus)) {
-                    status = "EN_ROUTE";
-                    label = "Prestataire en route";
-                } else if ("provider_arrived".equalsIgnoreCase(dbStatus)) {
-                    status = "ARRIVE";
-                    label = "Arrivé sur place";
-                } else if ("in_progress".equalsIgnoreCase(dbStatus)) {
-                    status = "EN_COURS";
-                    label = "Intervention en cours";
-                } else if ("completed".equalsIgnoreCase(dbStatus)) {
-                    status = "TERMINEE";
-                    label = "Mission terminée";
-                } else if ("cancelled".equalsIgnoreCase(dbStatus)) {
-                    status = "ANNULEE";
-                    label = "Annulée";
-                }
-                map.put("status", status);
-                map.put("statusLabel", label);
-                String addr = (String) row.get("address");
-                map.put("address", addr != null ? addr : "14 rue de stade la marsa, Tunis");
-
-                map.put("clientLatitude", 36.8850);
-                map.put("clientLongitude", 10.3250);
-                map.put("providerLatitude", 36.8820);
-                map.put("providerLongitude", 10.3210);
-                map.put("etaMinutes", 12);
-                map.put("distanceRemainingKm", 2.1);
-                map.put("scheduledAt", LocalDateTime.now().minusHours(1).format(DateTimeFormatter.ISO_DATE_TIME));
-                map.put("updatedAt", LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME));
-                map.put("photosAvantCount", 0);
-                map.put("photosApresCount", 0);
-                map.put("totalMessagesCount", 4);
-
-                List<Map<String, Object>> timeline = new ArrayList<>();
-                Map<String, Object> t1 = new HashMap<>();
-                t1.put("id", 1L);
-                t1.put("toStatus", status);
-                t1.put("toStatusLabel", label);
-                t1.put("changedBy", "SYSTEM");
-                t1.put("note", "Intervention de " + domain + " validée");
-                t1.put("timestamp", LocalDateTime.now().minusHours(1).format(DateTimeFormatter.ISO_DATE_TIME));
-                timeline.add(t1);
-                map.put("timeline", timeline);
-
-                return map;
+                return convertRowToInterventionMap(rows.get(0));
             }
         } catch (Exception e) {
             System.err.println("DB load failed: " + e.getMessage());
         }
         return null;
+    }
+
+    private Map<String, Object> convertRowToInterventionMap(Map<String, Object> row) {
+        if (row == null || row.isEmpty()) return null;
+        Map<String, Object> map = new ConcurrentHashMap<>();
+        String ref = (String) row.get("reference_number");
+        Object bId = row.get("booking_id");
+        String code = ref != null && !ref.isBlank() ? ref : (bId != null ? String.valueOf(bId) : "HC-2026-7939");
+        map.put("id", code);
+        map.put("bookingId", bId != null ? String.valueOf(bId) : "");
+        map.put("interventionCode", code);
+
+        // Client name
+        String cFirst = (String) row.get("client_first_name");
+        String cLast = (String) row.get("client_last_name");
+        String clientFullName = (cFirst != null ? cFirst : "") + " " + (cLast != null ? cLast : "");
+        clientFullName = clientFullName.trim().isEmpty() ? "Client HomeCare" : capitalizeWords(clientFullName.trim());
+        Object cId = row.get("client_id");
+        map.put("clientId", cId != null ? Long.valueOf(String.valueOf(cId)) : 1L);
+        map.put("clientName", clientFullName);
+        String cPhone = (String) row.get("client_phone");
+        map.put("clientPhone", cPhone != null ? cPhone : "+216 29 745 698");
+        map.put("clientEmail", row.get("client_email") != null ? String.valueOf(row.get("client_email")) : "");
+
+        // Provider name
+        String pFirst = (String) row.get("provider_first_name");
+        String pLast = (String) row.get("provider_last_name");
+        String providerFullName = (pFirst != null ? pFirst : "") + " " + (pLast != null ? pLast : "");
+        providerFullName = providerFullName.trim().isEmpty() ? "Prestataire HomeCare" : capitalizeWords(providerFullName.trim());
+        Object provIdObj = row.get("provider_id");
+        map.put("providerId", provIdObj != null ? Long.valueOf(String.valueOf(provIdObj)) : 2L);
+        map.put("providerName", providerFullName);
+        String pPhone = (String) row.get("provider_phone");
+        map.put("providerPhone", pPhone != null ? pPhone : "+216 22 789 012");
+        map.put("providerEmail", row.get("provider_email") != null ? String.valueOf(row.get("provider_email")) : "");
+
+        // Domain & Specialty from DB (from providers.specialty or service_category)
+        String specialty = (String) row.get("specialty");
+        String category = (String) row.get("service_category");
+        String domain = specialty != null && !specialty.isBlank() ? specialty : (category != null ? category : "Prestation de service");
+        domain = capitalizeWords(domain);
+        map.put("serviceCategory", domain);
+        map.put("specialty", domain);
+        map.put("serviceTitle", "Prestation de " + domain + " à domicile");
+
+        // Exact description written by client for this booking
+        String clientDesc = (String) row.get("description");
+        if (clientDesc == null || clientDesc.isBlank()) {
+            clientDesc = (String) row.get("notes");
+        }
+        String exactDescription = clientDesc != null ? clientDesc.trim() : "";
+        map.put("description", exactDescription);
+        map.put("notes", exactDescription);
+
+        // Status & Address
+        String dbStatus = (String) row.get("status");
+        String status = "CONFIRMEE";
+        String label = "Réservation confirmée";
+        if ("provider_en_route".equalsIgnoreCase(dbStatus)) {
+            status = "EN_ROUTE";
+            label = "Prestataire en route";
+        } else if ("provider_arrived".equalsIgnoreCase(dbStatus)) {
+            status = "ARRIVE";
+            label = "Arrivé sur place";
+        } else if ("in_progress".equalsIgnoreCase(dbStatus)) {
+            status = "EN_COURS";
+            label = "Intervention en cours";
+        } else if ("completed".equalsIgnoreCase(dbStatus)) {
+            status = "TERMINEE";
+            label = "Mission terminée";
+        } else if ("cancelled".equalsIgnoreCase(dbStatus)) {
+            status = "ANNULEE";
+            label = "Annulée";
+        }
+        map.put("status", status);
+        map.put("statusLabel", label);
+        String addr = (String) row.get("address");
+        map.put("address", addr != null ? addr : "14 rue de stade la marsa, Tunis");
+
+        map.put("clientLatitude", 36.8850);
+        map.put("clientLongitude", 10.3250);
+        map.put("providerLatitude", 36.8820);
+        map.put("providerLongitude", 10.3210);
+        map.put("etaMinutes", 12);
+        map.put("distanceRemainingKm", 2.1);
+        map.put("scheduledAt", LocalDateTime.now().minusHours(1).format(DateTimeFormatter.ISO_DATE_TIME));
+        map.put("updatedAt", LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME));
+        map.put("photosAvantCount", 0);
+        map.put("photosApresCount", 0);
+        map.put("totalMessagesCount", 0);
+
+        List<Map<String, Object>> timeline = new ArrayList<>();
+        Map<String, Object> t1 = new HashMap<>();
+        t1.put("id", 1L);
+        t1.put("toStatus", status);
+        t1.put("toStatusLabel", label);
+        t1.put("changedBy", "SYSTEM");
+        t1.put("note", "Intervention de " + domain + " enregistrée");
+        t1.put("timestamp", LocalDateTime.now().minusHours(1).format(DateTimeFormatter.ISO_DATE_TIME));
+        timeline.add(t1);
+        map.put("timeline", timeline);
+
+        return map;
     }
 
     private Map<String, Object> createInterventionMap(
@@ -369,6 +380,12 @@ public class TrackingController {
         if (interventionsCache.containsKey(cacheKey)) {
             return interventionsCache.get(cacheKey);
         }
+
+        // If an explicit user requested their intervention and none exists in DB:
+        if (userEmail != null && !userEmail.isBlank() && ("1".equals(id) || id == null)) {
+            return null;
+        }
+
         if (id != null && interventionsCache.containsKey(id)) {
             return interventionsCache.get(id);
         }
@@ -376,9 +393,48 @@ public class TrackingController {
         return interventionsCache.get("1");
     }
 
+    private void refreshAllInterventionsFromDb() {
+        try {
+            String sql = """
+                SELECT b.id as booking_id, b.reference_number, b.service_category, b.description,
+                       b.status, b.address, b.notes, b.eta_minutes,
+                       cu.id as client_id, cu.first_name as client_first_name, cu.last_name as client_last_name,
+                       cu.email as client_email, cu.phone as client_phone,
+                       pu.id as provider_id, pu.first_name as provider_first_name, pu.last_name as provider_last_name,
+                       pu.email as provider_email,
+                       pu.phone as provider_phone,
+                       p.business_name, p.specialty, p.location_city
+                FROM bookings b
+                JOIN users cu ON b.client_id = cu.id
+                LEFT JOIN users pu ON b.provider_id = pu.id
+                LEFT JOIN providers p ON b.provider_id = p.id
+                ORDER BY b.created_at DESC
+            """;
+            List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql);
+            for (Map<String, Object> row : rows) {
+                Map<String, Object> map = convertRowToInterventionMap(row);
+                if (map != null) {
+                    String ref = (String) map.get("interventionCode");
+                    String bId = (String) map.get("bookingId");
+                    if (ref != null) interventionsCache.put(ref, map);
+                    if (bId != null) interventionsCache.put(bId, map);
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("refreshAllInterventionsFromDb error: " + e.getMessage());
+        }
+    }
+
     @GetMapping({"/api/v1/tracking/interventions", "/api/tracking/interventions"})
     public ResponseEntity<List<Map<String, Object>>> getAllInterventions() {
-        return ResponseEntity.ok(new ArrayList<>(interventionsCache.values()));
+        refreshAllInterventionsFromDb();
+        Map<String, Map<String, Object>> distinct = new LinkedHashMap<>();
+        for (Map<String, Object> iv : interventionsCache.values()) {
+            String key = (String) iv.get("interventionCode");
+            if (key == null) key = String.valueOf(iv.get("id"));
+            distinct.put(key, iv);
+        }
+        return ResponseEntity.ok(new ArrayList<>(distinct.values()));
     }
 
     @GetMapping({"/api/v1/tracking/interventions/{id}", "/api/tracking/interventions/{id}"})
@@ -387,7 +443,11 @@ public class TrackingController {
             @RequestParam(value = "userEmail", required = false) String userEmail,
             @RequestParam(value = "userId", required = false) String userId,
             @RequestParam(value = "role", required = false) String role) {
-        return ResponseEntity.ok(getOrCreateIntervention(id, userEmail, userId, role));
+        Map<String, Object> iv = getOrCreateIntervention(id, userEmail, userId, role);
+        if (iv == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(iv);
     }
 
     @PatchMapping({"/api/v1/tracking/interventions/{id}/status", "/api/tracking/interventions/{id}/status"})

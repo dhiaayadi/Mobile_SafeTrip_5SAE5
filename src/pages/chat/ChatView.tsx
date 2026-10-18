@@ -9,6 +9,14 @@ import {
   type BackendChatMessage,
   type InterventionTracking,
 } from "../../services/homecareApi";
+import {
+  ChatCopilotBar,
+  SmartRepliesBar,
+} from "../../components/chat/ChatCopilotBar";
+import {
+  analyzeChatWithGemini,
+  type ChatCopilotResult,
+} from "../../services/chatCopilotService";
 import "./ChatView.css";
 
 // Map backend message to local ChatMessage type
@@ -53,9 +61,10 @@ export const ChatView: React.FC = () => {
   const navigate = useNavigate();
   const { user: currentUser } = useContext(AuthContext);
 
-  // If param is missing or not a valid number, default to 1 (Demo intervention)
-  const parsedId = Number(interventionId);
-  const intId = !isNaN(parsedId) && parsedId > 0 ? parsedId : 1;
+  // If param is a valid number, parse it; if it is a reference code like HC-2026-XXXX, keep as string; default to 1
+  const trimmed = interventionId ? interventionId.trim() : "";
+  const parsedNum = Number(trimmed);
+  const intId: number | string = !isNaN(parsedNum) && parsedNum > 0 ? parsedNum : (trimmed || 1);
 
   const isProvider = currentUser?.role === "prestataire";
 
@@ -65,6 +74,10 @@ export const ChatView: React.FC = () => {
   const [wsConnected, setWsConnected] = useState<boolean>(false);
   const [tracking, setTracking] = useState<InterventionTracking | null>(null);
   const [isSending, setIsSending] = useState(false);
+
+  // Copilot IA state (Gemini-powered mediation & smart assistance)
+  const [copilot, setCopilot] = useState<ChatCopilotResult | null>(null);
+  const [copilotLoading, setCopilotLoading] = useState<boolean>(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -241,6 +254,40 @@ export const ChatView: React.FC = () => {
   const formattedDomain =
     providerDomain.charAt(0).toUpperCase() + providerDomain.slice(1);
 
+  // Analyze messages with Gemini AI Copilot
+  const runCopilotAnalysis = useCallback(
+    async (forceRefresh = false) => {
+      setCopilotLoading(true);
+      try {
+        const result = await analyzeChatWithGemini({
+          messages,
+          userRole: isProvider ? "PRESTATAIRE" : "CLIENT",
+          userName: myExactName,
+          counterpartName: contactName,
+          serviceCategory: formattedDomain,
+          interventionId: intId,
+          forceRefresh,
+        });
+        if (result) {
+          setCopilot(result);
+        }
+      } catch (err) {
+        console.error("Copilot analysis error:", err);
+      } finally {
+        setCopilotLoading(false);
+      }
+    },
+    [messages, isProvider, myExactName, contactName, formattedDomain, intId]
+  );
+
+  // Trigger Gemini Copilot analysis automatically when messages change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      runCopilotAnalysis(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [messages.length, intId, runCopilotAnalysis]);
+
   const contactSubtitle = isProvider
     ? `Client • ${tracking?.address ?? "14 rue de stade la marsa, Tunis"}`
     : `${formattedDomain} • ${tracking?.providerPhone ?? "+216 22 789 012"}`;
@@ -324,6 +371,14 @@ export const ChatView: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* IA Copilot Bar (Gemini 3.8 Flash: Résumé express, détection climat/toxicité, conseils de médiation) */}
+        <ChatCopilotBar
+          copilot={copilot}
+          loading={copilotLoading}
+          onRefresh={() => runCopilotAnalysis(true)}
+          onSelectReply={(text) => setInputMessage(text)}
+        />
 
         {/* Messages List Area */}
         <div className="chat-messages-container">
@@ -418,6 +473,12 @@ export const ChatView: React.FC = () => {
 
           <div ref={messagesEndRef} />
         </div>
+
+        {/* Gemini Contextual Smart Replies */}
+        <SmartRepliesBar
+          replies={copilot?.smartReplies || []}
+          onSelectReply={(text) => setInputMessage(text)}
+        />
 
         {/* Quick Replies Bar */}
         <div className="chat-quick-replies">

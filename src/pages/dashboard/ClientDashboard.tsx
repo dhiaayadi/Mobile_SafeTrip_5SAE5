@@ -1,7 +1,35 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../App';
+import { trackingApi, type InterventionTracking } from '../../services/homecareApi';
 import './ClientDashboard.css';
+
+const STATUS_LABELS: Record<string, string> = {
+  CONFIRMEE: 'Réservation confirmée',
+  EN_ROUTE: 'Prestataire en route',
+  ARRIVE: 'Arrivé sur place',
+  EN_COURS: 'Intervention en cours',
+  TERMINEE: 'Mission terminée',
+  ANNULEE: 'Annulée',
+};
+
+const STATUS_COLORS: Record<string, { bg: string; color: string; border: string }> = {
+  CONFIRMEE: { bg: '#EFF6FF', color: '#2563EB', border: '#BFDBFE' },
+  EN_ROUTE:  { bg: '#FFFBEB', color: '#B45309', border: '#FDE68A' },
+  ARRIVE:    { bg: '#F5F3FF', color: '#7C3AED', border: '#DDD6FE' },
+  EN_COURS:  { bg: '#E0F2FE', color: '#0369A1', border: '#BAE6FD' },
+  TERMINEE:  { bg: '#ECFDF5', color: '#065F46', border: '#A7F3D0' },
+  ANNULEE:   { bg: '#FEF2F2', color: '#991B1B', border: '#FECACA' },
+};
+
+const STATUS_ICONS: Record<string, string> = {
+  CONFIRMEE: '✅',
+  EN_ROUTE:  '🚗',
+  ARRIVE:    '📍',
+  EN_COURS:  '⚙️',
+  TERMINEE:  '🎉',
+  ANNULEE:   '❌',
+};
 
 export const ClientDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -30,93 +58,86 @@ export const ClientDashboard: React.FC = () => {
     unreadMessages: 2,
   };
 
-  const activeBookings: any[] = [
-    {
-      id: 'HC-2026-8942',
-      serviceTitle: "Reparation de fuite d'eau cuisine",
-      category: 'Plomberie',
-      clientId: 'client-101',
-      clientName: user.name,
-      clientAvatar: user.avatar,
-      clientPhone: '+216 98 123 456',
-      providerId: 'prov-201',
-      providerName: 'Mohamed Trabelsi',
-      providerAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80',
-      providerPhone: '+216 22 789 012',
-      providerSpecialty: 'Plombier Chauffagiste',
-      date: "Aujourd'hui",
-      time: '14:30',
-      address: 'Avenue Habib Bourguiba, Tunis',
-      status: 'provider_en_route',
-      amount: 85.0,
-      commission: 8.5,
-      total: 93.5,
-      durationHours: 1.5,
-    },
-    {
-      id: 'HC-2026-8950',
-      serviceTitle: 'Tonte de pelouse & taille haies',
-      category: 'Jardinage',
-      clientId: 'client-101',
-      clientName: user.name,
-      clientAvatar: user.avatar,
-      clientPhone: '+216 98 123 456',
-      providerId: 'prov-204',
-      providerName: 'Julien Lefebvre',
-      providerAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80',
-      providerPhone: '+216 98 44 77 88',
-      providerSpecialty: 'Jardinier Paysagiste',
-      date: 'Samedi 18 Octobre',
-      time: '10:00',
-      address: 'Ennasr 2, Ariana',
-      status: 'confirmed',
-      amount: 75.0,
-      commission: 7.5,
-      total: 82.5,
-      durationHours: 2.0,
-    },
-  ];
+  // ─── État : dernière intervention récupérée depuis l'API ─────────────────
+  const [latestIntervention, setLatestIntervention] = useState<InterventionTracking | null>(null);
+  const [loadingIntervention, setLoadingIntervention] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchLatest = async () => {
+      try {
+        const all = await trackingApi.getAllInterventions();
+        if (cancelled) return;
+
+        if (!all || !Array.isArray(all) || all.length === 0) {
+          setLatestIntervention(null);
+          setLoadingIntervention(false);
+          return;
+        }
+
+        // Filtrer par client connecté (email ou id)
+        const clientEmail = activeUser?.email?.toLowerCase();
+        const clientId = activeUser?.id ? String(activeUser.id) : null;
+
+        let clientInterventions = all.filter((iv) => {
+          const matchEmail = clientEmail && iv.clientEmail?.toLowerCase() === clientEmail;
+          const matchId = clientId && String(iv.clientId) === clientId;
+          return matchEmail || matchId;
+        });
+
+        // Si aucune intervention ne correspond à CE compte → afficher vide
+        if (clientInterventions.length === 0) {
+          setLatestIntervention(null);
+          return;
+        }
+
+        // Trier par date décroissante → garder la toute dernière
+        clientInterventions.sort((a, b) => {
+          const dateA = new Date(a.updatedAt || a.scheduledAt || 0).getTime();
+          const dateB = new Date(b.updatedAt || b.scheduledAt || 0).getTime();
+          return dateB - dateA;
+        });
+
+        setLatestIntervention(clientInterventions[0]);
+      } catch (err) {
+        console.error('Erreur chargement interventions:', err);
+        setLatestIntervention(null);
+      } finally {
+        if (!cancelled) setLoadingIntervention(false);
+      }
+    };
+
+    fetchLatest();
+    // Rafraîchissement toutes les 10 s pour rester à jour
+    const interval = setInterval(fetchLatest, 10000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [activeUser?.email, activeUser?.id]);
+
+  // Helpers affichage statut
+  const ivStatus = latestIntervention?.status || 'CONFIRMEE';
+  const ivColors = STATUS_COLORS[ivStatus] || STATUS_COLORS.CONFIRMEE;
+
+  const formatScheduledDate = (dateStr: string) => {
+    try {
+      return new Date(dateStr).toLocaleString('fr-FR', {
+        weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit',
+      });
+    } catch { return dateStr; }
+  };
 
   const recentActivities = [
-    {
-      time: 'Il y a 15 min',
-      desc: 'Mohamed Trabelsi a pris la route vers votre domicile.',
-    },
-    {
-      time: 'Il y a 45 min',
-      desc: 'Paiement securise de 93,50 DT place sous sequestre.',
-    },
-    {
-      time: 'Hier a 18:20',
-      desc: 'Avis 5 etoiles publie pour Sophie Laurent (Menage).',
-    },
-    {
-      time: '12 Octobre',
-      desc: 'Facture #F-2026-088 disponible en telechargement.',
-    },
+    { time: 'Il y a 15 min', desc: 'Votre prestataire a pris la route vers votre domicile.' },
+    { time: 'Il y a 45 min', desc: 'Paiement sécurisé placé sous séquestre.' },
+    { time: 'Hier à 18:20', desc: 'Avis 5 étoiles publié pour Sophie Laurent (Ménage).' },
+    { time: '12 Octobre', desc: 'Facture #F-2026-088 disponible en téléchargement.' },
   ];
 
   const recommendedCategories = [
-    {
-      icon: '🔧',
-      name: 'Plomberie & Chauffage',
-      desc: "Depannage d'urgence, fuites, robinetterie, chauffe-eau.",
-    },
-    {
-      icon: '🧹',
-      name: 'Menage & Entretien',
-      desc: 'Menage a domicile, repassage, nettoyage vitres.',
-    },
-    {
-      icon: '⚡',
-      name: 'Electricite & Tableau',
-      desc: 'Mise aux normes, prises, luminaires, diagnostic panne.',
-    },
-    {
-      icon: '🌿',
-      name: 'Jardinage & Espaces Verts',
-      desc: 'Tonte de gazon, taille de haies, entretien regulier.',
-    },
+    { icon: '🔧', name: 'Plomberie & Chauffage', desc: "Dépannage d'urgence, fuites, robinetterie, chauffe-eau." },
+    { icon: '🧹', name: 'Ménage & Entretien', desc: 'Ménage à domicile, repassage, nettoyage vitres.' },
+    { icon: '⚡', name: 'Electricité & Tableau', desc: 'Mise aux normes, prises, luminaires, diagnostic panne.' },
+    { icon: '🌿', name: 'Jardinage & Espaces Verts', desc: 'Tonte de gazon, taille de haies, entretien régulier.' },
   ];
 
   return (
@@ -126,12 +147,17 @@ export const ClientDashboard: React.FC = () => {
         <div>
           <h1 className="banner-title">Bonjour, {clientName} 👋</h1>
           <p className="banner-subtitle">
-            Aujourd'hui • Vous avez 1 intervention prevue aujourd'hui
+            Aujourd'hui •{' '}
+            {loadingIntervention
+              ? 'Chargement de vos interventions...'
+              : latestIntervention
+              ? `Dernière intervention : ${STATUS_LABELS[ivStatus] || ivStatus}`
+              : 'Aucune intervention en cours'}
           </p>
         </div>
         <div className="banner-right-badge">
           <span>🛡️</span>
-          <span>Compte Protege & Garantie Decennale Active</span>
+          <span>Compte Protégé & Garantie Décennale Active</span>
         </div>
       </div>
 
@@ -195,64 +221,169 @@ export const ClientDashboard: React.FC = () => {
 
       {/* Main 2-Column Grid */}
       <div className="client-main-grid">
-        {/* Left: Active Bookings */}
+        {/* Left: Suivi Direct — Dernière Intervention uniquement */}
         <div className="client-section-card">
           <div className="section-head-row">
-            <h2>Mes Reservations en Cours</h2>
-            <button
-              className="link-all-btn"
-              onClick={() => navigate('/bookings')}
-            >
+            <h2>📍 Suivi Direct — Dernière Intervention</h2>
+            <button className="link-all-btn" onClick={() => navigate('/bookings')}>
               Historique →
             </button>
           </div>
 
           <div className="active-bookings-list">
-            {activeBookings.map((b) => (
-              <div key={b.id} className="booking-item-card">
-                <div className="booking-main-info">
-                  <img src={b.providerAvatar} alt={b.providerName} className="booking-prov-img" />
-                  <div>
-                    <div className="booking-item-title">{b.serviceTitle}</div>
-                    <div className="booking-item-sub">
-                      Avec <strong>{b.providerName}</strong> • {b.date} a {b.time}
+            {loadingIntervention ? (
+              <div className="booking-item-card" style={{ padding: '28px', textAlign: 'center' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                  <div style={{
+                    width: 42, height: 42, borderRadius: '50%',
+                    background: 'linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%)',
+                    backgroundSize: '200% 100%',
+                  }} />
+                  <p style={{ margin: 0, color: '#9CA3AF', fontSize: '0.88rem' }}>
+                    Connexion au suivi en direct...
+                  </p>
+                </div>
+              </div>
+            ) : latestIntervention ? (
+              /* ── Carte de la DERNIÈRE intervention uniquement ── */
+              <div className="booking-item-card" style={{
+                border: `2px solid ${ivColors.border}`,
+                borderRadius: 14,
+                background: ['EN_ROUTE','ARRIVE','EN_COURS'].includes(ivStatus)
+                  ? `linear-gradient(135deg,#ffffff 0%,${ivColors.bg} 100%)`
+                  : '#ffffff',
+                overflow: 'hidden',
+                position: 'relative',
+              }}>
+                {/* Badge "Dernière demande" */}
+                <div style={{
+                  position: 'absolute', top: 10, right: 12,
+                  background: '#F3F4F6', color: '#6B7280',
+                  fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px',
+                  borderRadius: 999, letterSpacing: 0.3,
+                }}>Dernière demande</div>
+
+                <div className="booking-main-info" style={{ paddingRight: 100 }}>
+                  <img
+                    src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80"
+                    alt={latestIntervention.providerName}
+                    className="booking-prov-img"
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div className="booking-item-title">
+                      {latestIntervention.serviceTitle ||
+                        `Prestation de ${latestIntervention.serviceCategory || latestIntervention.specialty || 'service à domicile'}`}
                     </div>
-                    <div style={{ marginTop: '6px' }}>
-                      <span
-                        style={{
-                          background: b.status === 'provider_en_route' ? '#FEF3C7' : '#EFF6FF',
-                          color: b.status === 'provider_en_route' ? '#92400E' : '#2563EB',
-                          fontSize: '0.75rem',
-                          fontWeight: 700,
-                          padding: '3px 10px',
-                          borderRadius: '9999px',
-                        }}
-                      >
-                        {b.status === 'provider_en_route'
-                          ? '🚗 En route (12 min)'
-                          : '✅ Reservation confirmee'}
+                    <div className="booking-item-sub">
+                      Avec <strong>{latestIntervention.providerName}</strong>
+                      {latestIntervention.scheduledAt && (
+                        <span style={{ color: '#6B7280' }}>
+                          {' '}• {formatScheduledDate(latestIntervention.scheduledAt)}
+                        </span>
+                      )}
+                    </div>
+                    {latestIntervention.address && (
+                      <div style={{ fontSize: '0.8rem', color: '#6B7280', marginTop: 3 }}>
+                        📍 {latestIntervention.address}
+                      </div>
+                    )}
+                    {/* Badge statut dynamique */}
+                    <div style={{ marginTop: 8 }}>
+                      <span style={{
+                        background: ivColors.bg, color: ivColors.color,
+                        border: `1px solid ${ivColors.border}`,
+                        fontSize: '0.75rem', fontWeight: 700,
+                        padding: '4px 12px', borderRadius: 9999,
+                        display: 'inline-flex', alignItems: 'center', gap: 5,
+                      }}>
+                        {['EN_ROUTE','ARRIVE','EN_COURS'].includes(ivStatus) && (
+                          <span style={{
+                            width: 7, height: 7, borderRadius: '50%',
+                            background: ivColors.color, display: 'inline-block',
+                          }} />
+                        )}
+                        {STATUS_ICONS[ivStatus]} {STATUS_LABELS[ivStatus] || ivStatus}
                       </span>
                     </div>
+                    {/* ETA si en route */}
+                    {ivStatus === 'EN_ROUTE' && latestIntervention.etaMinutes != null && (
+                      <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#B45309', fontWeight: 600 }}>
+                        ⏱️ Arrivée estimée : <strong>{latestIntervention.etaMinutes} min</strong>
+                        {latestIntervention.distanceRemainingKm != null && (
+                          <span> • {latestIntervention.distanceRemainingKm.toFixed(1)} km restants</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="booking-cta-box">
-                  <button
-                    className="btn-track-booking"
-                    onClick={() => navigate('/tracking/1')}
-                  >
-                    📍 Suivre en direct
-                  </button>
+                <div className="booking-cta-box" style={{ paddingTop: 12 }}>
+                  {ivStatus !== 'TERMINEE' && ivStatus !== 'ANNULEE' ? (
+                    <button
+                      className="btn-track-booking"
+                      onClick={() => {
+                        const targetId = latestIntervention.interventionCode || latestIntervention.bookingId || latestIntervention.id;
+                        navigate(`/tracking/${targetId}`);
+                      }}
+                      style={{ background: 'linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%)', boxShadow: '0 4px 12px rgba(37,99,235,0.3)' }}
+                    >
+                      📍 Suivre en direct
+                    </button>
+                  ) : ivStatus === 'TERMINEE' ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <button
+                        className="btn-track-booking"
+                        onClick={() => navigate(`/payment/${latestIntervention.interventionCode || latestIntervention.id}`)}
+                        style={{ background: 'linear-gradient(135deg,#10B981 0%,#059669 100%)' }}
+                      >
+                        💳 Débloquer paiement
+                      </button>
+                      <button
+                        className="btn-track-booking"
+                        onClick={() => navigate(`/review/${latestIntervention.interventionCode || latestIntervention.bookingId || latestIntervention.id}`)}
+                        style={{ background: 'linear-gradient(135deg,#F59E0B 0%,#D97706 100%)' }}
+                      >
+                        ⭐ Laisser un avis
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      className="btn-track-booking"
+                      onClick={() => navigate('/booking/new')}
+                      style={{ background: 'linear-gradient(135deg,#6B7280 0%,#4B5563 100%)' }}
+                    >
+                      ➕ Nouvelle demande
+                    </button>
+                  )}
                 </div>
               </div>
-            ))}
+            ) : (
+              /* Aucune intervention */
+              <div style={{
+                textAlign: 'center', padding: '32px 20px',
+                background: '#F9FAFB', borderRadius: 14, border: '2px dashed #E5E7EB',
+              }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>🏠</div>
+                <div style={{ fontWeight: 700, color: '#374151', marginBottom: 6 }}>Aucune intervention en cours</div>
+                <p style={{ color: '#6B7280', fontSize: '0.88rem', margin: '0 0 16px 0' }}>
+                  Faites votre première demande et suivez votre artisan en temps réel !
+                </p>
+                <button
+                  className="btn-track-booking"
+                  onClick={() => navigate('/booking/new')}
+                  style={{ background: 'linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%)' }}
+                >
+                  ➕ Faire une demande
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Right: Activity Timeline */}
         <div className="client-section-card">
           <div className="section-head-row">
-            <h2>Activite Recente</h2>
+            <h2>Activité Récente</h2>
           </div>
 
           <div className="client-activity-list">
@@ -270,11 +401,8 @@ export const ClientDashboard: React.FC = () => {
       {/* Recommended Services Section */}
       <div className="client-section-card">
         <div className="section-head-row">
-          <h2>Services Recommandes pres de chez vous</h2>
-          <button
-            className="link-all-btn"
-            onClick={() => navigate('/booking/new')}
-          >
+          <h2>Services Recommandés près de chez vous</h2>
+          <button className="link-all-btn" onClick={() => navigate('/booking/new')}>
             Tous les services →
           </button>
         </div>
@@ -285,11 +413,8 @@ export const ClientDashboard: React.FC = () => {
               <div className="rec-cat-icon">{cat.icon}</div>
               <div className="rec-cat-title">{cat.name}</div>
               <div className="rec-cat-desc">{cat.desc}</div>
-              <button
-                className="rec-book-btn"
-                onClick={() => navigate('/booking/new')}
-              >
-                Reserver
+              <button className="rec-book-btn" onClick={() => navigate('/booking/new')}>
+                Réserver
               </button>
             </div>
           ))}

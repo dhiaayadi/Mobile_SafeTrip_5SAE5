@@ -122,7 +122,7 @@ export const trackingApi = {
     fetch(`${API_BASE}/tracking/interventions`).then((r) => r.json()),
 
   getById: (
-    id: number,
+    id: number | string,
     userEmail?: string,
     userId?: string,
     role?: string
@@ -138,7 +138,7 @@ export const trackingApi = {
   },
 
   updateStatus: (
-    id: number,
+    id: number | string,
     newStatus: InterventionStatus,
     changedBy = 'CLIENT',
     note = '',
@@ -162,7 +162,7 @@ export const trackingApi = {
     }).then((r) => r.json()),
 
   updateLocation: (
-    id: number,
+    id: number | string,
     latitude: number,
     longitude: number,
     speedKmH?: number
@@ -173,23 +173,23 @@ export const trackingApi = {
       body: JSON.stringify({ latitude, longitude, speedKmH }),
     }).then((r) => r.json()),
 
-  simulateStep: (id: number): Promise<Record<string, unknown>> =>
+  simulateStep: (id: number | string): Promise<Record<string, unknown>> =>
     fetch(`${API_BASE}/demo/simulate-step/${id}`, { method: 'POST' }).then((r) =>
       r.json()
     ),
 };
 
 export const chatApi = {
-  getHistory: (interventionId: number): Promise<BackendChatMessage[]> =>
+  getHistory: (interventionId: number | string): Promise<BackendChatMessage[]> =>
     fetch(`${API_BASE}/chat/${interventionId}/messages`).then((r) => r.json()),
 
   sendMessage: (
-    interventionId: number,
+    interventionId: number | string,
     payload: {
-      senderId: number;
+      senderId: number | string;
       senderName: string;
       senderRole: 'CLIENT' | 'PRESTATAIRE' | 'SYSTEM';
-      recipientId?: number;
+      recipientId?: number | string;
       content: string;
       messageType?: string;
     }
@@ -356,7 +356,7 @@ class HomeCareWebSocketService {
 
   /** Receive full tracking updates (status changes, ETA recalculation) */
   onTrackingUpdate(
-    interventionId: number,
+    interventionId: number | string,
     callback: StompCallback<InterventionTracking>
   ): () => void {
     return this.subscribe(
@@ -367,7 +367,7 @@ class HomeCareWebSocketService {
 
   /** Receive real-time GPS position updates (< 1 second propagation) */
   onLocationUpdate(
-    interventionId: number,
+    interventionId: number | string,
     callback: StompCallback<{
       latitude: number;
       longitude: number;
@@ -380,7 +380,7 @@ class HomeCareWebSocketService {
 
   /** Receive newly uploaded photos in real time */
   onPhotosUpdate(
-    interventionId: number,
+    interventionId: number | string,
     callback: StompCallback<InterventionPhoto>
   ): () => void {
     return this.subscribe(`/topic/photos/${interventionId}`, callback);
@@ -390,7 +390,7 @@ class HomeCareWebSocketService {
 
   /** Receive instant chat messages in real time */
   onChatMessage(
-    interventionId: number,
+    interventionId: number | string,
     callback: StompCallback<BackendChatMessage>
   ): () => void {
     return this.subscribe(`/topic/chat/${interventionId}`, callback);

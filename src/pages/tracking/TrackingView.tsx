@@ -43,7 +43,7 @@ const STEPS: InterventionStatus[] = [
 export const TrackingView: React.FC = () => {
   const { interventionId } = useParams<{ interventionId?: string }>();
   const navigate = useNavigate();
-  const intId = interventionId ? Number(interventionId) : 1;
+  const intId: number | string = interventionId && interventionId.trim() ? interventionId.trim() : 1;
 
   const { user } = useContext(AuthContext);
   const isProvider = user?.role === "prestataire" || user?.role === "provider";
@@ -404,6 +404,35 @@ export const TrackingView: React.FC = () => {
   }
 
   if (error || !tracking) {
+    if (isProvider) {
+      return (
+        <div style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          minHeight: '65vh', padding: '40px 20px', textAlign: 'center',
+        }}>
+          <div style={{ fontSize: '3.5rem', marginBottom: 18 }}>📍</div>
+          <h2 style={{ color: '#1F2937', fontSize: '1.4rem', fontWeight: 800, margin: '0 0 10px 0' }}>
+            Aucune mission active
+          </h2>
+          <p style={{ color: '#6B7280', fontSize: '0.95rem', maxWidth: 440, lineHeight: 1.6, margin: '0 0 24px 0' }}>
+            Vous n'avez aucune intervention assignée ou acceptée en cours pour le moment. Dès qu'un client vous réserve et que vous acceptez sa demande, le suivi GPS et les détails apparaîtront ici.
+          </p>
+          <button
+            onClick={() => navigate('/provider/dashboard')}
+            style={{
+              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+              color: '#fff', border: 'none', padding: '12px 26px',
+              borderRadius: 10, fontWeight: 700, fontSize: '0.95rem',
+              cursor: 'pointer', boxShadow: '0 4px 14px rgba(5,150,105,0.3)',
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+            }}
+          >
+            📋 Voir mes demandes & planning
+          </button>
+        </div>
+      );
+    }
+
     return (
       <div className="tracking-error-state">
         <p className="error-msg">{error || "Intervention introuvable."}</p>
@@ -412,6 +441,93 @@ export const TrackingView: React.FC = () => {
         </button>
       </div>
     );
+  }
+
+  // ── Isolation des comptes : vérifier que l'intervention appartient au client OU prestataire connecté ──
+  let activeUserSaved: any = null;
+  try {
+    const raw = localStorage.getItem('homecare_active_user') || localStorage.getItem('homecare_user');
+    if (raw) activeUserSaved = JSON.parse(raw);
+  } catch {}
+  const activeUserObj = user || activeUserSaved;
+  const activeEmail = (activeUserObj?.email || '').toLowerCase().trim();
+  const activeId = activeUserObj?.id ? String(activeUserObj.id) : undefined;
+  const activeName = (activeUserObj?.name || [activeUserObj?.firstName, activeUserObj?.lastName].filter(Boolean).join(' ') || '').toLowerCase().trim();
+
+  if (isProvider) {
+    const trackingProviderEmail = ((tracking as any).providerEmail || '').toLowerCase().trim();
+    const trackingProviderId = tracking.providerId ? String(tracking.providerId) : undefined;
+    const trackingProviderName = (tracking.providerName || '').toLowerCase().trim();
+
+    // Pour un prestataire : l'intervention DOIT être assignée à CE prestataire
+    const isProviderOwner = Boolean(
+      (trackingProviderEmail && activeEmail && trackingProviderEmail === activeEmail) ||
+      (trackingProviderId && activeId && trackingProviderId === activeId) ||
+      (trackingProviderName && activeName && (trackingProviderName.includes(activeName) || activeName.includes(trackingProviderName)))
+    );
+
+    if (!isProviderOwner) {
+      return (
+        <div style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          minHeight: '65vh', padding: '40px 20px', textAlign: 'center',
+        }}>
+          <div style={{ fontSize: '3.5rem', marginBottom: 18 }}>📍</div>
+          <h2 style={{ color: '#1F2937', fontSize: '1.4rem', fontWeight: 800, margin: '0 0 10px 0' }}>
+            Aucune mission active
+          </h2>
+          <p style={{ color: '#6B7280', fontSize: '0.95rem', maxWidth: 440, lineHeight: 1.6, margin: '0 0 24px 0' }}>
+            Vous n'avez aucune intervention assignée ou acceptée en cours pour le moment. Dès qu'un client vous réserve et que vous acceptez sa demande, le suivi GPS et les détails apparaîtront ici.
+          </p>
+          <button
+            onClick={() => navigate('/provider/dashboard')}
+            style={{
+              background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+              color: '#fff', border: 'none', padding: '12px 26px',
+              borderRadius: 10, fontWeight: 700, fontSize: '0.95rem',
+              cursor: 'pointer', boxShadow: '0 4px 14px rgba(5,150,105,0.3)',
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+            }}
+          >
+            📋 Voir mes demandes & planning
+          </button>
+        </div>
+      );
+    }
+  } else {
+    // Cas Client
+    const isClientOwner = !activeEmail || !tracking.clientEmail ||
+      tracking.clientEmail.toLowerCase() === activeEmail ||
+      (activeId && String(tracking.clientId) === activeId);
+
+    if (!isClientOwner) {
+      return (
+        <div style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+          minHeight: '60vh', padding: '40px 20px', textAlign: 'center',
+        }}>
+          <div style={{ fontSize: '3.5rem', marginBottom: 18 }}>📍</div>
+          <h2 style={{ color: '#1F2937', fontSize: '1.4rem', fontWeight: 800, margin: '0 0 10px 0' }}>
+            Aucune réservation active
+          </h2>
+          <p style={{ color: '#6B7280', fontSize: '0.95rem', maxWidth: 440, lineHeight: 1.6, margin: '0 0 24px 0' }}>
+            Vous n'avez pas encore fait de demande d'intervention pour ce compte. Lorsque vous réserverez un prestataire, vous pourrez suivre son trajet et l'intervention en direct ici.
+          </p>
+          <button
+            onClick={() => navigate('/booking/new')}
+            style={{
+              background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+              color: '#fff', border: 'none', padding: '12px 26px',
+              borderRadius: 10, fontWeight: 700, fontSize: '0.95rem',
+              cursor: 'pointer', boxShadow: '0 4px 14px rgba(37,99,235,0.3)',
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+            }}
+          >
+            ➕ Faire une nouvelle demande
+          </button>
+        </div>
+      );
+    }
   }
 
   const currentStepIndex = STEPS.indexOf(tracking.status);
