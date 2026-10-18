@@ -1,52 +1,52 @@
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\ProviderController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\dto\BookingRequest.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\config\WebSocketConfig.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\HealthController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\AdminService.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\BookingRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\dto\AuthRequest.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\ProviderRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\config\SecurityConfig.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\NotificationController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\Booking.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\ReviewRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\PaymentRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\PaymentController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\TransactionRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\StripeWebhookController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\dto\StatusUpdateRequest.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\AuthService.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\PhotoController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\BookingTimeline.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\BookingController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\ProfileController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\Provider.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\DisputeService.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\ChatController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\User.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\ReviewController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\Transaction.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\config\JwtAuthenticationFilter.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\TrackingController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\util\LocationCalculator.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\UserRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\DisputeRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\util\SecurityUtils.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\HomeCareApplication.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\Payment.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\BookingService.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\Dispute.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\model\Review.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\AdminController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\DisputeController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\repository\StripeEventRepository.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\StripeService.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\dto\RegisterRequest.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\AuthController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\ProviderService.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\PaymentService.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\controller\CategoryController.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\dto\DisputeRequest.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\config\WebMvcConfig.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\config\JwtUtils.java
-C:\Users\DELL\Downloads\Mobile_SafeTrip_5SAE5-integration-complet (1)\Mobile_SafeTrip_5SAE5-integration-complet\backend-spring\src\main\java\com\homecare\service\ReviewService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\AdminController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\ReviewController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\BookingRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\dto\StatusUpdateRequest.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\util\SecurityUtils.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\TrackingController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\config\WebMvcConfig.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\User.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\PhotoController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\PaymentRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\StripeService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\Payment.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\AuthController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\ReviewService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\DisputeController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\config\JwtUtils.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\AuthService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\config\SecurityConfig.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\DisputeService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\dto\BookingRequest.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\HomeCareApplication.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\ChatController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\dto\DisputeRequest.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\StripeEventRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\BookingTimeline.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\config\WebSocketConfig.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\Transaction.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\ProfileController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\ProviderController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\TransactionRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\ProviderRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\DisputeRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\ReviewRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\HealthController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\Review.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\repository\UserRepository.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\Booking.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\ProviderService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\BookingService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\Dispute.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\BookingController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\config\JwtAuthenticationFilter.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\CategoryController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\StripeWebhookController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\util\LocationCalculator.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\PaymentService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\NotificationController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\service\AdminService.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\model\Provider.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\controller\PaymentController.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\dto\AuthRequest.java
+C:\Users\hp\Desktop\IA_version_final\backend-spring\src\main\java\com\homecare\dto\RegisterRequest.java
