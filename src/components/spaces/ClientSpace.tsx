@@ -17,7 +17,7 @@ const navItems = [
   { icon: '💬', label: 'Messages', path: '/chat/1', badge: 2 },
   { icon: '🔔', label: 'Notifications', path: '/notifications', badge: 3 },
   { icon: '💳', label: 'Paiements', path: '/payment/HC-2026-8942' },
-  { icon: '⭐', label: 'Mes avis', path: '/review/HC-2026-8942' },
+  { icon: '⭐', label: 'Mes avis', path: '/reviews' },
   { icon: '👤', label: 'Mon profil', path: '/profile' },
 ];
 
@@ -42,6 +42,7 @@ export const ClientSpace: React.FC<ClientSpaceProps> = ({ children, user }) => {
     if (path.startsWith('/chat')) return 'Messagerie';
     if (path.startsWith('/notifications')) return 'Notifications';
     if (path.startsWith('/payment')) return 'Paiement sécurisé';
+    if (path === '/reviews') return 'Mes avis';
     if (path.startsWith('/review')) return 'Laisser un avis';
     if (path.startsWith('/profile')) return 'Mon profil';
     return 'Espace Client';

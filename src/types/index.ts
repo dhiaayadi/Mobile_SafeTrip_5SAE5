@@ -29,6 +29,11 @@ export interface User {
   address?: Address;
   notifications?: UserNotificationPreferences;
   createdAt?: string;
+  specialty?: string;
+  companyName?: string;
+  businessName?: string;
+  hourlyRate?: number;
+  completedJobs?: number;
 }
 
 // ===== PROVIDER =====
@@ -206,8 +211,8 @@ export interface Booking {
 }
 
 // ===== PAYMENT =====
-export type PaymentStatus = 'pending' | 'held' | 'released' | 'refunded';
-export type PaymentMethodType = 'card' | 'credit_card' | 'paypal' | 'mobile_money';
+export type PaymentStatus = 'pending' | 'held' | 'released' | 'refunded' | 'failed';
+export type PaymentMethodType = 'card' | 'stripe';
 
 export interface Payment {
   id: string;

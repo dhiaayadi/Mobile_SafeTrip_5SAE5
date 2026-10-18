@@ -363,3 +363,19 @@
   text-align: center;
   padding: 40px 16px;
 }
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.review-spinner {
+  display: inline-block;
+  animation: spin 2s linear infinite;
+}
+
+.already-reviewed-banner {
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+}
+

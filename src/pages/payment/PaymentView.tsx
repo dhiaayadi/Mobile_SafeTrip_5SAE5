@@ -1,263 +1,259 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { Booking, PaymentMethodType } from '../../types';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import './PaymentView.css';
+
+// Initialisation du client Stripe avec la clé publique (Mode Test)
+const stripePublicKey = import.meta.env.VITE_STRIPE_PK || 'pk_test_51RGkvePV2wWzLdronmx4Y7bjIYVIi4w8yrkkzMuBKyrZVMGRMjEZvkFYiTmM7BLZq30cLBVl22Z1bYCi25mRzDqu00jG4cWZbO';
+const stripePromise = loadStripe(stripePublicKey);
+
+interface BookingPaymentSummary {
+  bookingId: string;
+  reference: string;
+  serviceCategory: string;
+  description: string;
+  providerName: string;
+  providerTitle: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  durationHours: number;
+  address: string;
+  basePrice: number;
+  urgencyFee: number;
+  platformFee: number;
+  totalHT: number;
+  tva: number;
+  total: number;
+  paymentStatus?: string;
+  stripePaymentIntentId?: string;
+}
+
+/**
+ * Sous-composant gérant la soumission du formulaire Stripe officiel
+ */
+const StripeCheckoutForm: React.FC<{
+  summary: BookingPaymentSummary;
+}> = ({ summary }) => {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [elementReady, setElementReady] = useState<boolean>(false);
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!stripe || !elements || !elementReady) {
+      return;
+    }
+
+    setIsProcessing(true);
+    setErrorMessage(null);
+
+    try {
+      // Redirection après paiement vers /payment/success avec le paramètre de référence
+      const returnUrl = `${window.location.origin}/payment/success?ref=${encodeURIComponent(summary.reference)}`;
+
+      const { error } = await stripe.confirmPayment({
+        elements,
+        confirmParams: {
+          return_url: returnUrl,
+        },
+      });
+
+      // Cette ligne n'est atteinte qu'en cas d'erreur immédiate (ex: carte refusée, validation 3DS échouée)
+      if (error) {
+        if (error.type === 'card_error' || error.type === 'validation_error') {
+          setErrorMessage(error.message || 'Erreur lors de la validation de la carte bancaire.');
+        } else {
+          setErrorMessage(error.message || 'Une erreur inattendue est survenue lors du paiement. Veuillez réessayer.');
+        }
+      }
+    } catch (err: any) {
+      console.error('Erreur confirmPayment:', err);
+      setErrorMessage(err.message || 'Une erreur inattendue est survenue lors de la communication avec Stripe.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="stripe-payment-form">
+      <div className="stripe-element-container">
+        <PaymentElement
+          id="payment-element"
+          options={{ layout: 'tabs' }}
+          onReady={() => setElementReady(true)}
+          onLoadError={(err) => {
+            console.error('Stripe PaymentElement Load Error:', err);
+            setErrorMessage('Erreur lors du chargement des champs bancaires Stripe.');
+          }}
+        />
+      </div>
+
+      {errorMessage && (
+        <div className="stripe-error-banner" role="alert">
+          <span className="error-icon">⚠️</span>
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      <button
+        id="submit-payment-btn"
+        className="pay-submit-btn"
+        disabled={isProcessing || !stripe || !elements || !elementReady}
+        type="submit"
+      >
+        {isProcessing ? (
+          <span>⏳ Sécurisation des fonds sous séquestre...</span>
+        ) : !elementReady ? (
+          <span>⏳ Chargement du formulaire sécurisé...</span>
+        ) : (
+          <span>🔒 Payer {summary.total ? summary.total.toFixed(2) : '0.00'} €</span>
+        )}
+      </button>
+    </form>
+  );
+};
 
 export const PaymentView: React.FC = () => {
   const navigate = useNavigate();
   const { bookingId } = useParams<{ bookingId?: string }>();
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodType>('credit_card');
-  const [cardNumber, setCardNumber] = useState<string>('4532 •••• •••• 8842');
-  const [cardHolder, setCardHolder] = useState<string>(() => {
-    try {
-      const u = JSON.parse(localStorage.getItem('homecare_active_user') || '{}');
-      const fullName = (u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim());
-      return fullName ? fullName.toUpperCase() : 'CLIENT';
-    } catch {
-      return 'CLIENT';
-    }
-  });
-  const [cardExpiry, setCardExpiry] = useState<string>('08/28');
-  const [cardCvv, setCardCvv] = useState<string>('•••');
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [isPaidSuccess, setIsPaidSuccess] = useState<boolean>(false);
+  const activeRef = bookingId || 'HC-2026-8942';
 
-  // Mock booking to pay (adaptive to bookingId)
-  const is9182 = bookingId === 'HC-2024-9182' || bookingId === 'bk-9182';
-  const booking: Booking = {
-    id: bookingId || 'HC-2026-8942',
-    referenceNumber: bookingId || 'HC-2026-8942',
-    status: 'completed',
-    serviceCategory: 'Plomberie & Chauffage',
-    description: is9182 ? 'Remplacement siphon et recherche fuite évier' : 'Réparation fuite eau',
-    urgency: 'urgent',
-    client: { id: 'client-101', name: 'Alexandre Mercier', phone: '06 45 89 12 30', address: '15 Rue de Rivoli, 75001 Paris' },
-    provider: { id: 'prov-204', name: 'Laurent Moreau', title: 'Plombier Chauffagiste', phone: '06 78 90 12 34', avatarUrl: '👨‍🔧', rating: 4.9, hourlyRate: 55 },
-    scheduledDate: '18 Octobre 2024',
-    scheduledTime: '11:00 - 13:00',
-    createdAt: '17 Octobre 2024',
-    pricing: is9182
-      ? { basePrice: 55.0, urgencyFee: 25.0, platformFee: 4.9, total: 84.9 }
-      : { basePrice: 85, urgencyFee: 0, platformFee: 8.5, total: 93.5 },
-    timeline: [],
-    address: '15 Rue de Rivoli, 75001 Paris',
-    amount: is9182 ? 55.0 : 85.0,
-    total: is9182 ? 84.9 : 93.5,
-  };
+  const [summary, setSummary] = useState<BookingPaymentSummary | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [initError, setInitError] = useState<string | null>(null);
 
-  const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value.replace(/\s?/g, '').replace(/(\d{4})/g, '$1 ').trim();
-    if (val.length <= 19) {
-      setCardNumber(val);
-    }
-  };
+  useEffect(() => {
+    let isMounted = true;
 
-  const handleProcessPayment = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsProcessing(true);
-
-    setTimeout(() => {
+    const loadPaymentData = async () => {
       try {
-        localStorage.setItem('homecare_booking_status_bk-9182', 'completed');
-        localStorage.setItem('homecare_booking_paid_bk-9182', 'true');
-      } catch {}
-      setIsProcessing(false);
-      setIsPaidSuccess(true);
-    }, 1500);
-  };
+        setLoading(true);
+        setInitError(null);
+        const token = localStorage.getItem('homecare_token');
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        // 1. Récupération du récapitulatif certifié depuis le backend
+        const summaryRes = await fetch(`/api/payments/booking/${activeRef}`, { headers });
+        if (!summaryRes.ok) {
+          throw new Error('Impossible de charger les données de la réservation.');
+        }
+        const summaryData: BookingPaymentSummary = await summaryRes.json();
+
+        if (!isMounted) return;
+        setSummary(summaryData);
+
+        // Si la réservation est déjà sous séquestre ou libérée, on informe l'utilisateur
+        if (summaryData.paymentStatus === 'held' || summaryData.paymentStatus === 'released') {
+          navigate(`/payment/success?ref=${encodeURIComponent(activeRef)}`);
+          return;
+        }
+
+        // 2. Appel POST /api/payments/intent pour obtenir le clientSecret de Stripe
+        const intentRes = await fetch('/api/payments/intent', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ reference: activeRef }),
+        });
+
+        if (!intentRes.ok) {
+          const errData = await intentRes.json().catch(() => ({}));
+          throw new Error(errData.error || 'Erreur lors de l’initialisation du paiement Stripe.');
+        }
+
+        const intentData = await intentRes.json();
+        if (!isMounted) return;
+        setClientSecret(intentData.clientSecret);
+      } catch (err: any) {
+        if (!isMounted) return;
+        setInitError(err.message || 'Une erreur est survenue lors de la préparation du paiement.');
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    loadPaymentData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeRef, navigate]);
+
+  const elementsOptions = React.useMemo(() => {
+    if (!clientSecret) return null;
+    return {
+      clientSecret,
+      appearance: {
+        theme: 'stripe' as const,
+        variables: {
+          colorPrimary: '#2563EB',
+          borderRadius: '8px',
+        },
+      },
+    };
+  }, [clientSecret]);
 
   return (
     <div className="payment-view-container">
-      <h1 className="payment-page-title">Paiement Sécurisé</h1>
+      <h1 className="payment-page-title">Paiement Sécurisé Stripe</h1>
 
-      {isPaidSuccess ? (
-        <div className="payment-methods-card payment-success-card">
-          <div className="success-check-icon">✓</div>
-          <h2>Paiement validé avec succès !</h2>
-          <p style={{ color: '#4B5563', maxWidth: '520px', margin: '0 auto 24px auto', lineHeight: 1.5 }}>
-            Votre règlement de <strong>{(booking.total ?? 0).toFixed(2)} €</strong> a été validé. Les fonds ont été débloqués pour l'artisan <strong>Laurent Moreau</strong>. Merci de votre confiance !
-          </p>
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button
-              className="pay-submit-btn"
-              style={{ padding: '12px 24px', background: '#2563EB' }}
-              onClick={() => navigate('/bookings')}
-            >
-              📅 Retour à mes réservations
+      {loading ? (
+        <div className="payment-loading-box">
+          <div className="payment-spinner"></div>
+          <p>Connexion sécurisée aux serveurs Stripe et calcul du récapitulatif...</p>
+        </div>
+      ) : initError ? (
+        <div className="payment-error-box">
+          <div className="error-icon-big">⚠️</div>
+          <h3>Impossible d'initialiser le paiement</h3>
+          <p>{initError}</p>
+          <div style={{ marginTop: '16px', display: 'flex', gap: '12px', justifyContent: 'center' }}>
+            <button className="pay-submit-btn" style={{ padding: '10px 20px' }} onClick={() => window.location.reload()}>
+              🔄 Réessayer
             </button>
-            <button
-              className="pay-submit-btn"
-              style={{ padding: '12px 24px', background: '#F59E0B' }}
-              onClick={() => navigate(`/review/${bookingId || 'HC-2024-9182'}`)}
-            >
-              ⭐ Laisser un avis
-            </button>
-            <button
-              className="pay-submit-btn"
-              style={{ background: '#E5E7EB', color: '#374151', padding: '12px 24px' }}
-              onClick={() => navigate(`/booking/${bookingId || 'HC-2024-9182'}`)}
-            >
-              Voir la réservation
+            <button className="pay-submit-btn secondary-btn" onClick={() => navigate('/bookings')}>
+              📅 Mes réservations
             </button>
           </div>
         </div>
-      ) : (
+      ) : summary ? (
         <div className="payment-grid">
-          {/* Left Column: Payment Methods & Inputs */}
+          {/* Colonne Gauche : Formulaire Stripe & Encart Séquestre */}
           <div>
             <div className="payment-methods-card">
-              <div className="section-subtitle">1. Choisissez votre mode de paiement</div>
-
-              <div className="methods-selector-grid">
-                <div
-                  className={`method-choice-card ${selectedMethod === 'credit_card' ? 'selected' : ''}`}
-                  onClick={() => setSelectedMethod('credit_card')}
-                >
-                  <div className="method-icon">💳</div>
-                  <div className="method-name">Carte Bancaire</div>
-                  <div className="method-desc">Visa, Mastercard, CB</div>
-                </div>
-
-                <div
-                  className={`method-choice-card ${selectedMethod === 'paypal' ? 'selected' : ''}`}
-                  onClick={() => setSelectedMethod('paypal')}
-                >
-                  <div className="method-icon">🅿️</div>
-                  <div className="method-name">PayPal</div>
-                  <div className="method-desc">Paiement en 1 clic</div>
-                </div>
-
-                <div
-                  className={`method-choice-card ${selectedMethod === 'mobile_money' ? 'selected' : ''}`}
-                  onClick={() => setSelectedMethod('mobile_money')}
-                >
-                  <div className="method-icon">📱</div>
-                  <div className="method-name">Mobile Money</div>
-                  <div className="method-desc">Apple Pay / Virement</div>
-                </div>
+              <div className="section-subtitle">
+                <span>Paiement par Carte Bancaire (Sécurisé par Stripe)</span>
               </div>
 
-              {selectedMethod === 'credit_card' && (
-                <div>
-                  {/* Visual Card Preview */}
-                  <div className="card-visual-preview">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div className="card-chip"></div>
-                      <span style={{ fontWeight: 800, letterSpacing: '1px' }}>CB VISA</span>
-                    </div>
-                    <div className="card-number-display">{cardNumber || '•••• •••• •••• ••••'}</div>
-                    <div className="card-footer-display">
-                      <div>
-                        <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', opacity: 0.8 }}>
-                          Titulaire
-                        </div>
-                        <div className="card-holder-name">{cardHolder || 'NOM ET PRENOM'}</div>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', opacity: 0.8 }}>
-                          Expire fin
-                        </div>
-                        <div className="card-expiry-display">{cardExpiry || 'MM/AA'}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Form */}
-                  <form className="credit-card-form" onSubmit={handleProcessPayment}>
-                    <div className="form-group">
-                      <label>Numéro de carte</label>
-                      <input
-                        type="text"
-                        className="form-input"
-                        placeholder="4532 0000 0000 0000"
-                        value={cardNumber}
-                        onChange={handleCardNumberChange}
-                        required
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label>Nom complet du titulaire</label>
-                      <input
-                        type="text"
-                        className="form-input"
-                        placeholder="THOMAS MARTIN"
-                        value={cardHolder}
-                        onChange={(e) => setCardHolder(e.target.value.toUpperCase())}
-                        required
-                      />
-                    </div>
-
-                    <div className="form-row-dual">
-                      <div className="form-group">
-                        <label>Date d'expiration</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="MM/AA"
-                          maxLength={5}
-                          value={cardExpiry}
-                          onChange={(e) => setCardExpiry(e.target.value)}
-                          required
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label>Cryptogramme (CVV)</label>
-                        <input
-                          type="password"
-                          className="form-input"
-                          placeholder="123"
-                          maxLength={4}
-                          value={cardCvv}
-                          onChange={(e) => setCardCvv(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-                  </form>
+              {clientSecret && elementsOptions ? (
+                <Elements
+                  key={clientSecret}
+                  stripe={stripePromise}
+                  options={elementsOptions}
+                >
+                  <StripeCheckoutForm summary={summary} />
+                </Elements>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '24px', color: '#6B7280' }}>
+                  Chargement de l'interface de paiement sécurisée...
                 </div>
               )}
 
-              {selectedMethod === 'paypal' && (
-                <div style={{ padding: '24px 0', textAlign: 'center' }}>
-                  <p style={{ color: '#4B5563', marginBottom: '16px' }}>
-                    Vous serez redirigé vers l'interface sécurisée PayPal pour finaliser votre
-                    autorisation de paiement.
-                  </p>
-                  <button
-                    className="pay-submit-btn"
-                    style={{ background: '#0070BA', margin: '0 auto', width: '100%' }}
-                    onClick={handleProcessPayment}
-                  >
-                    Payer avec PayPal
-                  </button>
-                </div>
-              )}
-
-              {selectedMethod === 'mobile_money' && (
-                <div style={{ padding: '24px 0', textAlign: 'center' }}>
-                  <p style={{ color: '#4B5563', marginBottom: '16px' }}>
-                    Validez votre paiement instantanément avec Apple Pay ou par virement bancaire
-                    instantané sécurisé.
-                  </p>
-                  <button
-                    className="pay-submit-btn"
-                    style={{ background: '#000000', margin: '0 auto', width: '100%' }}
-                    onClick={handleProcessPayment}
-                  >
-                    🍎 Continuer avec Apple Pay
-                  </button>
-                </div>
-              )}
-
-              {/* Escrow Explanation */}
+              {/* Encart Séquestre Bancaire */}
               <div className="escrow-info-box">
                 <div className="escrow-icon">🛡️</div>
                 <div>
                   <div className="escrow-title">Paiement protégé par séquestre bancaire</div>
                   <p className="escrow-text">
                     Votre carte est débitée immédiatement, mais les fonds restent sécurisés sur un
-                    compte séquestre neutre. Ils ne sont versés à <strong>{booking.providerName}</strong>{' '}
+                    compte séquestre neutre. Ils ne sont versés à <strong>{summary.providerName}</strong>{' '}
                     qu'une fois la prestation accomplie et validée par vos soins.
                   </p>
                 </div>
@@ -265,73 +261,66 @@ export const PaymentView: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Order Summary & Pay Action */}
+          {/* Colonne Droite : Récapitulatif de la commande issu à 100% du backend */}
           <div>
             <div className="order-summary-card">
               <div className="summary-header">
                 <h3>Récapitulatif de la commande</h3>
                 <div style={{ fontSize: '0.85rem', color: '#6B7280' }}>
-                  Réf: {booking.id}
+                  Réf : <strong>{summary.reference}</strong>
                 </div>
               </div>
 
               <div className="summary-booking-details">
                 <div className="detail-item-row">
                   <span className="detail-label">Service</span>
-                  <span className="detail-val">{booking.serviceTitle}</span>
+                  <span className="detail-val">{summary.serviceCategory}</span>
                 </div>
                 <div className="detail-item-row">
                   <span className="detail-label">Prestataire</span>
-                  <span className="detail-val">{booking.providerName}</span>
+                  <span className="detail-val">{summary.providerName}</span>
                 </div>
                 <div className="detail-item-row">
                   <span className="detail-label">Date & Heure</span>
-                  <span className="detail-val">{booking.date} à {booking.time}</span>
+                  <span className="detail-val">{summary.scheduledDate} à {summary.scheduledTime}</span>
                 </div>
                 <div className="detail-item-row">
                   <span className="detail-label">Durée estimée</span>
-                  <span className="detail-val">{booking.durationHours} heure(s)</span>
+                  <span className="detail-val">{summary.durationHours} heure(s)</span>
                 </div>
                 <div className="detail-item-row">
                   <span className="detail-label">Adresse</span>
-                  <span className="detail-val" style={{ maxWidth: '200px' }}>{booking.address}</span>
+                  <span className="detail-val" style={{ maxWidth: '200px' }}>{summary.address}</span>
                 </div>
               </div>
 
-              {/* Pricing Breakdown */}
+              {/* Ventilation tarifaire calculée côté serveur */}
               <div className="pricing-breakdown">
                 <div className="breakdown-row">
-                  <span>Tarif de la prestation</span>
-                  <span>{(booking.amount ?? 0).toFixed(2)} €</span>
+                  <span>Tarif de la prestation (HT)</span>
+                  <span>{(summary.basePrice ?? 0).toFixed(2)} €</span>
                 </div>
+                {summary.urgencyFee > 0 && (
+                  <div className="breakdown-row">
+                    <span>Majoration urgence</span>
+                    <span>{summary.urgencyFee.toFixed(2)} €</span>
+                  </div>
+                )}
                 <div className="breakdown-row">
                   <span>Frais de service HomeCare</span>
-                  <span>{(booking.commission ?? 0).toFixed(2)} €</span>
+                  <span>{(summary.platformFee ?? 0).toFixed(2)} €</span>
                 </div>
-                <div className="breakdown-row" style={{ fontSize: '0.8rem', color: '#9CA3AF' }}>
+                <div className="breakdown-row" style={{ fontSize: '0.82rem', color: '#6B7280' }}>
                   <span>TVA (20% incluse)</span>
-                  <span>{((booking.total ?? 0) * 0.2).toFixed(2)} €</span>
+                  <span>{(summary.tva ?? 0).toFixed(2)} €</span>
                 </div>
                 <div className="breakdown-row total-row">
                   <span>Total à payer</span>
-                  <span style={{ color: '#2563EB' }}>{(booking.total ?? 0).toFixed(2)} €</span>
+                  <span style={{ color: '#2563EB' }}>{(summary.total ?? 0).toFixed(2)} €</span>
                 </div>
               </div>
 
-              {/* Action Button */}
-              <button
-                className="pay-submit-btn"
-                disabled={isProcessing}
-                onClick={handleProcessPayment}
-              >
-                {isProcessing ? (
-                  <span>⏳ Sécurisation des fonds...</span>
-                ) : (
-                  <span>🔒 Payer {(booking.total ?? 0).toFixed(2)} €</span>
-                )}
-              </button>
-
-              {/* Trust Badges */}
+              {/* Badges de confiance */}
               <div className="trust-badges-grid">
                 <div className="trust-badge-item">
                   <span>🔒</span>
@@ -353,7 +342,7 @@ export const PaymentView: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 };

@@ -746,7 +746,7 @@ export const TrackingView: React.FC = () => {
                   </p>
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <button
-                      onClick={() => navigate(`/payment/${intId}`)}
+                      onClick={() => navigate(`/payment/${tracking?.interventionCode || intId}`)}
                       style={{
                         background: "#10B981",
                         color: "#fff",
@@ -765,7 +765,7 @@ export const TrackingView: React.FC = () => {
                       💳 Débloquer le paiement
                     </button>
                     <button
-                      onClick={() => navigate(`/review/${intId}`)}
+                      onClick={() => navigate(`/review/${tracking?.interventionCode || tracking?.bookingId || 'HC-2026-8942'}`)}
                       style={{
                         background: "#F59E0B",
                         color: "#fff",

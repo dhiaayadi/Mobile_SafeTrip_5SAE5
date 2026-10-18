@@ -1,4 +1,4 @@
-import React, { useState, createContext, useEffect } from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import type { User, UserRole } from './types';
 
@@ -24,13 +24,15 @@ import { TrackingView } from './pages/tracking/TrackingView';
 import { ChatView } from './pages/chat/ChatView';
 import { NotificationCenter } from './pages/notifications/NotificationCenter';
 import { PaymentView } from './pages/payment/PaymentView';
+import { PaymentSuccess } from './pages/payment/PaymentSuccess';
 import { ReviewForm } from './pages/reviews/ReviewForm';
+import { MyReviews } from './pages/reviews/MyReviews';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { TransactionsView } from './pages/admin/TransactionsView';
 import { ProviderManagement } from './pages/admin/ProviderManagement';
 import { DisputeManagement } from './pages/admin/DisputeManagement';
 import { ClientDashboard } from './pages/dashboard/ClientDashboard';
 import { ProviderDashboard } from './pages/dashboard/ProviderDashboard';
-import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 import './App.css';
 
@@ -371,7 +373,7 @@ export const App: React.FC = () => {
               !currentUser ? <Navigate to="/login" replace /> :
               currentUser.role !== 'admin' ? <Navigate to="/dashboard" replace /> :
               <AdminSpace user={currentUser}>
-                <AdminDashboard />
+                <TransactionsView />
               </AdminSpace>
             }
           />
@@ -386,7 +388,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* â”€â”€ SHARED ROUTES (Wrapped in the user's active space!) â”€â”€ */}
+          {/* ── SHARED ROUTES (Wrapped in the user's active space!) ── */}
           <Route
             path="/bookings"
             element={
@@ -448,6 +450,14 @@ export const App: React.FC = () => {
             element={<Navigate to="/payment/HC-2026-8942" replace />}
           />
           <Route
+            path="/payment/success"
+            element={
+              <RoleAwareSpace user={currentUser}>
+                <PaymentSuccess />
+              </RoleAwareSpace>
+            }
+          />
+          <Route
             path="/payment/:bookingId"
             element={
               <RoleAwareSpace user={currentUser}>
@@ -457,8 +467,13 @@ export const App: React.FC = () => {
           />
           <Route
             path="/reviews"
-            element={<Navigate to="/review/HC-2026-8942" replace />}
+            element={
+              <RoleAwareSpace user={currentUser}>
+                <MyReviews />
+              </RoleAwareSpace>
+            }
           />
+
           <Route
             path="/review/:bookingId"
             element={

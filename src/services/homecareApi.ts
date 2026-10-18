@@ -11,6 +11,7 @@ const API_BASE = '/api/v1';
 export interface InterventionTracking {
   id: number;
   interventionCode: string;
+  bookingId?: string;
   clientId: number;
   clientName: string;
   clientPhone: string;
