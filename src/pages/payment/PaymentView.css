@@ -1,0 +1,290 @@
+/* PaymentView.css - Module 5 Stripe Escrow */
+:root {
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-light: #EFF6FF;
+  --accent: #10B981;
+  --accent-light: #ECFDF5;
+  --warning: #F59E0B;
+  --warning-light: #FFFBEB;
+  --danger: #EF4444;
+  --danger-light: #FEF2F2;
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-400: #9CA3AF;
+  --gray-500: #6B7280;
+  --gray-600: #4B5563;
+  --gray-700: #374151;
+  --gray-900: #111827;
+}
+
+.payment-view-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: var(--gray-900);
+}
+
+.payment-page-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  margin-bottom: 24px;
+  color: var(--gray-900);
+}
+
+.payment-grid {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 32px;
+}
+
+@media (max-width: 960px) {
+  .payment-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Left Column: Methods & Forms */
+.payment-methods-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid var(--gray-200);
+  padding: 24px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  margin-bottom: 24px;
+}
+
+.section-subtitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--gray-900);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Stripe Form Container */
+.stripe-payment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stripe-element-container {
+  padding: 8px 0;
+  min-height: 200px;
+}
+
+.stripe-error-banner {
+  background-color: var(--danger-light);
+  border: 1px solid #FCA5A5;
+  color: #B91C1C;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Escrow Explanation Info Box */
+.escrow-info-box {
+  background-color: var(--accent-light);
+  border: 1px solid #A7F3D0;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 24px;
+}
+
+.escrow-icon {
+  font-size: 1.6rem;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.escrow-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #065F46;
+  margin-bottom: 4px;
+}
+
+.escrow-text {
+  font-size: 0.82rem;
+  color: #047857;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* Right Column: Order Summary */
+.order-summary-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid var(--gray-200);
+  padding: 24px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-header {
+  border-bottom: 1px solid var(--gray-200);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+.summary-header h3 {
+  margin: 0 0 6px 0;
+  font-size: 1.2rem;
+}
+
+.summary-booking-details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.detail-item-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+
+.detail-label {
+  color: var(--gray-500);
+}
+
+.detail-val {
+  font-weight: 600;
+  color: var(--gray-800);
+  text-align: right;
+}
+
+/* Pricing Breakdown */
+.pricing-breakdown {
+  border-top: 1px dashed var(--gray-300);
+  border-bottom: 1px dashed var(--gray-300);
+  padding: 16px 0;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  color: var(--gray-600);
+}
+
+.breakdown-row.total-row {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--gray-900);
+  padding-top: 8px;
+  border-top: 1px solid var(--gray-200);
+}
+
+/* Pay Button */
+.pay-submit-btn {
+  background: var(--primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  width: 100%;
+}
+
+.pay-submit-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.pay-submit-btn:disabled {
+  background: var(--gray-400);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.secondary-btn {
+  background: var(--gray-100);
+  color: var(--gray-700);
+  box-shadow: none;
+  border: 1px solid var(--gray-300);
+}
+
+.secondary-btn:hover {
+  background: var(--gray-200);
+}
+
+/* Security Trust Badges */
+.trust-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.trust-badge-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gray-50);
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--gray-200);
+  font-size: 0.75rem;
+  color: var(--gray-600);
+  font-weight: 600;
+}
+
+/* Loaders and States */
+.payment-loading-box,
+.payment-error-box {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid var(--gray-200);
+  padding: 48px 24px;
+  text-align: center;
+  max-width: 600px;
+  margin: 40px auto;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.payment-spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--gray-200);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px auto;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error-icon-big {
+  font-size: 2.5rem;
+  margin-bottom: 12px;
+}
