@@ -1,0 +1,611 @@
+/* ProviderProfile.css - Public Provider Showcase Styling */
+
+.hc-prov-profile-page {
+  min-height: 100vh;
+  background-color: #F8FAFC;
+  padding: 32px 16px 80px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #0F172A;
+}
+
+.hc-prov-container {
+  max-width: 1140px;
+  margin: 0 auto;
+}
+
+/* Header Card */
+.hc-prov-header-card {
+  background: #FFFFFF;
+  border-radius: 20px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.hc-prov-header-bg {
+  height: 110px;
+  background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 50%, #3B82F6 100%);
+}
+
+.hc-prov-header-content {
+  padding: 0 32px 28px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: -50px;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.hc-prov-main-info {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.hc-prov-avatar-container {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: #EFF6FF;
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hc-prov-avatar {
+  font-size: 3.5rem;
+}
+
+.hc-prov-online-dot {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  width: 14px;
+  height: 14px;
+  background: #10B981;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+}
+
+.hc-prov-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.hc-prov-name {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.hc-prov-verified-tag {
+  background: #ECFDF5;
+  color: #059669;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #A7F3D0;
+}
+
+.hc-prov-business-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #2563EB;
+  margin-bottom: 6px;
+}
+
+.hc-prov-company-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  color: #64748B;
+  margin-bottom: 12px;
+}
+
+.hc-prov-badges-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hc-prov-badge {
+  background: #F1F5F9;
+  color: #334155;
+  font-size: 0.775rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+/* Header Actions */
+.hc-prov-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hc-prov-pricing-highlight {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.hc-price-figure {
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: #0F172A;
+}
+
+.hc-price-unit {
+  font-size: 0.95rem;
+  color: #64748B;
+  font-weight: 500;
+}
+
+.hc-btn-book {
+  padding: 12px 28px;
+  font-size: 1rem;
+}
+
+.hc-btn-contact {
+  padding: 10px 20px;
+  font-size: 0.9rem;
+}
+
+/* Stats Row */
+.hc-prov-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.hc-prov-stat-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.hc-stat-icon-wrap {
+  font-size: 1.5rem;
+  margin-bottom: 6px;
+}
+
+.hc-stat-number {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.hc-stat-caption {
+  font-size: 0.8rem;
+  color: #64748B;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+/* Tabs */
+.hc-prov-nav-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid #E2E8F0;
+  margin-bottom: 24px;
+}
+
+.hc-prov-tab-btn {
+  padding: 12px 20px;
+  background: none;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #64748B;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s ease;
+}
+
+.hc-prov-tab-btn:hover {
+  color: #2563EB;
+}
+
+.hc-prov-tab-btn.active {
+  color: #2563EB;
+  border-bottom-color: #2563EB;
+}
+
+/* Layout Body */
+.hc-prov-body-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+.hc-prov-main-content {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.hc-panel-section {
+  margin-bottom: 32px;
+}
+
+.hc-panel-section:last-child {
+  margin-bottom: 0;
+}
+
+.hc-panel-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 14px 0;
+}
+
+.hc-prov-bio-text {
+  font-size: 0.95rem;
+  color: #334155;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.hc-prov-spec-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hc-spec-chip {
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #BFDBFE;
+}
+
+.hc-guarantees-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.hc-guarantee-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+}
+
+.hc-g-icon {
+  font-size: 1.75rem;
+}
+
+.hc-g-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.hc-g-desc {
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+/* Reviews Summary */
+.hc-reviews-summary-bar {
+  display: flex;
+  gap: 32px;
+  padding: 20px;
+  background: #F8FAFC;
+  border-radius: 14px;
+  margin-bottom: 28px;
+  align-items: center;
+}
+
+.hc-big-rating {
+  text-align: center;
+  padding-right: 28px;
+  border-right: 1px solid #E2E8F0;
+}
+
+.hc-big-number {
+  font-size: 2.75rem;
+  font-weight: 900;
+  color: #0F172A;
+  line-height: 1;
+}
+
+.hc-big-stars {
+  color: #F59E0B;
+  font-size: 1.25rem;
+  margin: 4px 0;
+}
+
+.hc-big-sub {
+  font-size: 0.775rem;
+  color: #64748B;
+}
+
+.hc-rating-bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hc-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+.hc-bar-track {
+  flex: 1;
+  height: 8px;
+  background: #E2E8F0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.hc-bar-fill {
+  height: 100%;
+  background: #F59E0B;
+  border-radius: 4px;
+}
+
+/* Reviews List */
+.hc-reviews-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hc-review-item {
+  border-bottom: 1px solid #F1F5F9;
+  padding-bottom: 20px;
+}
+
+.hc-review-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.hc-rev-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.hc-rev-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hc-rev-avatar {
+  font-size: 1.4rem;
+}
+
+.hc-rev-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.hc-rev-date {
+  font-size: 0.775rem;
+  color: #94A3B8;
+}
+
+.hc-rev-stars {
+  color: #F59E0B;
+  font-size: 1rem;
+}
+
+.hc-rev-category-tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  background: #F1F5F9;
+  color: #475569;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+.hc-rev-text {
+  font-size: 0.9rem;
+  color: #334155;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Schedule Tab */
+.hc-schedule-table {
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.hc-schedule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid #F1F5F9;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.hc-schedule-row:last-child {
+  border-bottom: none;
+}
+
+.hc-schedule-row:hover,
+.hc-schedule-row.active-day {
+  background: #EFF6FF;
+}
+
+.hc-sch-day {
+  font-weight: 600;
+  width: 100px;
+}
+
+.hc-sch-hours.open {
+  color: #0F172A;
+  font-weight: 500;
+}
+
+.hc-sch-hours.closed {
+  color: #94A3B8;
+  font-style: italic;
+}
+
+.hc-sch-indicator {
+  font-size: 0.8rem;
+  color: #10B981;
+  font-weight: 600;
+}
+
+.hc-slots-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.hc-slot-badge {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.hc-slot-badge.available {
+  background: #ECFDF5;
+  color: #065F46;
+  border: 1px solid #A7F3D0;
+}
+
+.hc-slot-badge.booked {
+  background: #F1F5F9;
+  color: #94A3B8;
+  border: 1px solid #E2E8F0;
+}
+
+/* Sticky Booking Card */
+.hc-sticky-booking-card {
+  position: sticky;
+  top: 24px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.hc-card-price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.hc-card-bold-price {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.hc-card-sub-price {
+  font-size: 0.9rem;
+  color: #64748B;
+}
+
+.hc-card-badge-disp {
+  font-size: 0.775rem;
+  background: #ECFDF5;
+  color: #059669;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.hc-booking-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.hc-perk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.hc-perk-icon {
+  font-size: 1.1rem;
+}
+
+.hc-book-now-btn {
+  padding: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.hc-booking-fineprint {
+  font-size: 0.775rem;
+  color: #94A3B8;
+  text-align: center;
+  margin: 14px 0 0 0;
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  .hc-prov-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .hc-prov-body-layout {
+    grid-template-columns: 1fr;
+  }
+  .hc-prov-header-actions {
+    align-items: flex-start;
+    width: 100%;
+  }
+  .hc-prov-header-actions .hc-btn {
+    width: 100%;
+  }
+}

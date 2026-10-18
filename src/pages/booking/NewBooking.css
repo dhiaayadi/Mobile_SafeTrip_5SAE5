@@ -1,0 +1,784 @@
+/* NewBooking.css - 5-Step Booking Flow Styling */
+
+.hc-booking-page {
+  min-height: 100vh;
+  background-color: #F8FAFC;
+  padding: 36px 16px 80px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #0F172A;
+}
+
+.hc-booking-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* Header & Progress */
+.hc-booking-header {
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E2E8F0;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.hc-booking-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.hc-booking-badge {
+  font-size: 0.775rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #2563EB;
+  background: #EFF6FF;
+  padding: 3px 10px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.hc-booking-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.hc-step-counter {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #64748B;
+  background: #F1F5F9;
+  padding: 6px 14px;
+  border-radius: 8px;
+}
+
+.hc-progress-track {
+  height: 8px;
+  background: #E2E8F0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.hc-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563EB 0%, #10B981 100%);
+  border-radius: 4px;
+  transition: width 0.35s ease;
+}
+
+.hc-steps-horizontal {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hc-step-dot-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94A3B8;
+  transition: color 0.2s ease;
+}
+
+.hc-step-dot-label.active {
+  color: #2563EB;
+}
+
+/* Card Body */
+.hc-booking-body-card {
+  background: #FFFFFF;
+  border-radius: 20px;
+  border: 1px solid #E2E8F0;
+  padding: 36px 32px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+/* Step Animations */
+.hc-step-section.animated {
+  animation: slideFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hc-step-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0 0 6px 0;
+}
+
+.hc-step-desc {
+  font-size: 0.95rem;
+  color: #64748B;
+  margin: 0 0 28px 0;
+}
+
+/* Step 1: Categories */
+.hc-cat-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.hc-cat-select-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  border: 2px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #FAFAFC;
+  position: relative;
+}
+
+.hc-cat-select-card:hover {
+  border-color: #93C5FD;
+  background: #FFFFFF;
+  transform: translateY(-2px);
+}
+
+.hc-cat-select-card.selected {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+}
+
+.hc-cat-icon-frame {
+  font-size: 2rem;
+  width: 48px;
+  height: 48px;
+  background: #FFFFFF;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  flex-shrink: 0;
+}
+
+.hc-cat-info {
+  flex: 1;
+}
+
+.hc-cat-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px 0;
+}
+
+.hc-cat-details {
+  font-size: 0.8rem;
+  color: #64748B;
+  line-height: 1.4;
+  margin: 0 0 8px 0;
+}
+
+.hc-cat-pricing {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #10B981;
+}
+
+.hc-cat-check-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #CBD5E1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: #FFFFFF;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.hc-cat-select-card.selected .hc-cat-check-circle {
+  border-color: #2563EB;
+  background: #2563EB;
+}
+
+/* Step 2: Form Boxes */
+.hc-form-box {
+  margin-bottom: 24px;
+}
+
+.hc-textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  outline: none;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.hc-textarea:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.hc-upload-dropzone {
+  border: 2px dashed #CBD5E1;
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #F8FAFC;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.hc-upload-dropzone:hover {
+  background: #EFF6FF;
+  border-color: #2563EB;
+}
+
+.hc-dropzone-icon {
+  font-size: 2rem;
+}
+
+.hc-dropzone-main {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1E293B;
+}
+
+.hc-dropzone-sub {
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+.hc-uploaded-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hc-photo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.hc-photo-remove-btn {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  cursor: pointer;
+  color: #EF4444;
+  line-height: 1;
+}
+
+/* Urgency Grid */
+.hc-urgency-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.hc-urgency-card {
+  border: 2px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  background: #FAFAFC;
+  transition: all 0.2s ease;
+}
+
+.hc-urgency-card:hover {
+  background: #FFFFFF;
+  border-color: #93C5FD;
+}
+
+.hc-urgency-card.selected {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+
+.hc-urgency-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.hc-urgency-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.hc-urgency-fee {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #EF4444;
+}
+
+.hc-urgency-text {
+  font-size: 0.8rem;
+  color: #64748B;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.hc-input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.hc-field-icon {
+  position: absolute;
+  left: 12px;
+  font-size: 1.1rem;
+}
+
+.hc-input-with-icon .hc-field-input {
+  width: 100%;
+  padding-left: 40px;
+}
+
+/* Step 3: Provider Selection Cards */
+.hc-providers-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hc-prov-choice-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border: 2px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #FFFFFF;
+}
+
+.hc-prov-choice-card:hover {
+  border-color: #93C5FD;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.hc-prov-choice-card.selected {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+
+.hc-choice-avatar {
+  font-size: 3rem;
+  width: 72px;
+  height: 72px;
+  background: #F1F5F9;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hc-choice-details {
+  flex: 1;
+}
+
+.hc-choice-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.hc-choice-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+
+.hc-choice-rating {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #D97706;
+}
+
+.hc-choice-title {
+  font-size: 0.9rem;
+  color: #2563EB;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.hc-choice-meta {
+  display: flex;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #64748B;
+  flex-wrap: wrap;
+}
+
+.hc-choice-pricing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hc-choice-rate {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #0F172A;
+  line-height: 1;
+}
+
+.hc-choice-rate-sub {
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+.hc-choice-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hc-choice-btn.active {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+/* Step 4: Calendar & Slots */
+.hc-calendar-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  margin-bottom: 28px;
+}
+
+.hc-cal-day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 20px;
+  min-width: 70px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 2px solid #E2E8F0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hc-cal-day-btn:hover {
+  background: #FFFFFF;
+  border-color: #93C5FD;
+}
+
+.hc-cal-day-btn.selected {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.hc-cal-day-name {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.hc-cal-day-num {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.hc-slots-heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1E293B;
+  margin: 0 0 14px 0;
+}
+
+.hc-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.hc-slot-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hc-slot-btn:hover:not(:disabled) {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+
+.hc-slot-btn.selected {
+  border-color: #2563EB;
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+.hc-slot-btn.disabled {
+  opacity: 0.5;
+  background: #F1F5F9;
+  cursor: not-allowed;
+}
+
+.hc-slot-booked-tag {
+  font-size: 0.75rem;
+  color: #EF4444;
+  font-weight: 600;
+}
+
+/* Step 5: Summary */
+.hc-summary-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+}
+
+.hc-summary-card-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hc-summary-block {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.hc-block-heading {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748B;
+  letter-spacing: 0.05em;
+  margin: 0 0 10px 0;
+}
+
+.hc-summary-item-line {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.hc-item-icon {
+  font-size: 1.75rem;
+}
+
+.hc-item-desc {
+  font-size: 0.875rem;
+  color: #475569;
+  margin: 4px 0 0 0;
+  line-height: 1.4;
+}
+
+.hc-summary-card-right {
+  background: #FFFFFF;
+  border: 2px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.hc-price-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.hc-price-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.hc-price-divider {
+  height: 1px;
+  background: #E2E8F0;
+  margin: 4px 0;
+}
+
+.hc-price-line.total-highlight {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+.hc-total-amount {
+  color: #2563EB;
+  font-size: 1.35rem;
+}
+
+.hc-security-guarantee-note {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 0.8rem;
+  color: #065F46;
+}
+
+.hc-security-guarantee-note p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Footer Nav */
+.hc-booking-nav-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid #F1F5F9;
+}
+
+.hc-btn-next-step {
+  padding: 12px 28px;
+}
+
+/* Success View */
+.hc-booking-success-view {
+  background: #FFFFFF;
+  border-radius: 20px;
+  border: 1px solid #E2E8F0;
+  padding: 48px 32px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+}
+
+.hc-success-symbol {
+  font-size: 3.5rem;
+  margin-bottom: 16px;
+}
+
+.hc-success-headline {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0 0 10px 0;
+}
+
+.hc-success-subtext {
+  font-size: 1rem;
+  color: #64748B;
+  max-width: 600px;
+  margin: 0 auto 32px auto;
+  line-height: 1.5;
+}
+
+.hc-success-summary-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  max-width: 500px;
+  margin: 0 auto 32px auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.hc-summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.hc-summary-row.total {
+  border-top: 1px solid #E2E8F0;
+  padding-top: 10px;
+  margin-top: 4px;
+  font-size: 1.05rem;
+}
+
+.hc-success-actions-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .hc-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .hc-prov-choice-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .hc-choice-pricing {
+    align-items: flex-start;
+    width: 100%;
+  }
+  .hc-choice-btn {
+    width: 100%;
+  }
+}
