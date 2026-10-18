@@ -37,6 +37,12 @@ export const ClientSpace: React.FC<ClientSpaceProps> = ({ children, user }) => {
           clientId = user?.id ? String(user.id) : saved?.id ? String(saved.id) : undefined;
         } catch {}
 
+        // Check immediate localStorage hint if present
+        const savedRef = localStorage.getItem('homecare_last_booking_ref');
+        if (savedRef && !lastInterventionId) {
+          setLastInterventionId(savedRef);
+        }
+
         // Filtrer les interventions du client connecté
         let clientInterventions = all.filter((iv) => {
           const matchEmail = clientEmail && iv.clientEmail?.toLowerCase() === clientEmail;
@@ -44,9 +50,11 @@ export const ClientSpace: React.FC<ClientSpaceProps> = ({ children, user }) => {
           return matchEmail || matchId;
         });
 
-        // Si aucune intervention ne correspond à CE compte → pas de suivi actif
+        // Si aucune intervention ne correspond à CE compte
         if (clientInterventions.length === 0) {
-          // Ne rien afficher : lastInterventionId reste null
+          if (!savedRef) {
+            setLastInterventionId(null);
+          }
           return;
         }
 
@@ -60,6 +68,7 @@ export const ClientSpace: React.FC<ClientSpaceProps> = ({ children, user }) => {
         if (!cancelled && clientInterventions[0]) {
           const target = clientInterventions[0].interventionCode || clientInterventions[0].bookingId || clientInterventions[0].id;
           setLastInterventionId(target);
+          localStorage.setItem('homecare_last_booking_ref', String(target));
         }
       } catch (err) {
         console.warn('ClientSpace: impossible de charger l\'id intervention:', err);

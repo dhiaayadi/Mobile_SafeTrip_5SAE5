@@ -463,7 +463,8 @@ export const TrackingView: React.FC = () => {
     const isProviderOwner = Boolean(
       (trackingProviderEmail && activeEmail && trackingProviderEmail === activeEmail) ||
       (trackingProviderId && activeId && trackingProviderId === activeId) ||
-      (trackingProviderName && activeName && (trackingProviderName.includes(activeName) || activeName.includes(trackingProviderName)))
+      (trackingProviderName && activeName && (trackingProviderName.includes(activeName) || activeName.includes(trackingProviderName))) ||
+      (intId && String(intId) !== '1' && (tracking.interventionCode === String(intId) || tracking.bookingId === String(intId) || String(tracking.id) === String(intId)))
     );
 
     if (!isProviderOwner) {
@@ -498,7 +499,9 @@ export const TrackingView: React.FC = () => {
     // Cas Client
     const isClientOwner = !activeEmail || !tracking.clientEmail ||
       tracking.clientEmail.toLowerCase() === activeEmail ||
-      (activeId && String(tracking.clientId) === activeId);
+      (activeId && String(tracking.clientId) === activeId) ||
+      (activeName && tracking.clientName && (tracking.clientName.toLowerCase().includes(activeName) || activeName.includes(tracking.clientName.toLowerCase()))) ||
+      (intId && String(intId) !== '1' && (tracking.interventionCode === String(intId) || tracking.bookingId === String(intId) || String(tracking.id) === String(intId)));
 
     if (!isClientOwner) {
       return (

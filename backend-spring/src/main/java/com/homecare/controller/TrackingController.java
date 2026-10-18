@@ -81,16 +81,17 @@ public class TrackingController {
                            cu.id as client_id, cu.first_name as client_first_name, cu.last_name as client_last_name,
                            cu.email as client_email, cu.phone as client_phone,
                            pu.id as provider_id, pu.first_name as provider_first_name, pu.last_name as provider_last_name,
+                           pu.email as provider_email,
                            pu.phone as provider_phone,
                            p.business_name, p.specialty, p.location_city
                     FROM bookings b
                     JOIN users cu ON b.client_id = cu.id
                     LEFT JOIN users pu ON b.provider_id = pu.id
                     LEFT JOIN providers p ON b.provider_id = p.id
-                    WHERE b.id::text = ? OR b.reference_number = ?
+                    WHERE LOWER(b.id::text) = LOWER(?) OR LOWER(b.reference_number) = LOWER(?)
                     LIMIT 1
                 """;
-                rows = jdbcTemplate.queryForList(sql, idOrRef, idOrRef);
+                rows = jdbcTemplate.queryForList(sql, idOrRef.trim(), idOrRef.trim());
             }
 
             // 2. If not found or if idOrRef is "1", query by user context
@@ -149,6 +150,7 @@ public class TrackingController {
                            cu.id as client_id, cu.first_name as client_first_name, cu.last_name as client_last_name,
                            cu.email as client_email, cu.phone as client_phone,
                            pu.id as provider_id, pu.first_name as provider_first_name, pu.last_name as provider_last_name,
+                           pu.email as provider_email,
                            pu.phone as provider_phone,
                            p.business_name, p.specialty, p.location_city
                     FROM bookings b
@@ -185,7 +187,7 @@ public class TrackingController {
         String clientFullName = (cFirst != null ? cFirst : "") + " " + (cLast != null ? cLast : "");
         clientFullName = clientFullName.trim().isEmpty() ? "Client HomeCare" : capitalizeWords(clientFullName.trim());
         Object cId = row.get("client_id");
-        map.put("clientId", cId != null ? Long.valueOf(String.valueOf(cId)) : 1L);
+        map.put("clientId", cId != null ? String.valueOf(cId) : "1");
         map.put("clientName", clientFullName);
         String cPhone = (String) row.get("client_phone");
         map.put("clientPhone", cPhone != null ? cPhone : "+216 29 745 698");
@@ -197,7 +199,7 @@ public class TrackingController {
         String providerFullName = (pFirst != null ? pFirst : "") + " " + (pLast != null ? pLast : "");
         providerFullName = providerFullName.trim().isEmpty() ? "Prestataire HomeCare" : capitalizeWords(providerFullName.trim());
         Object provIdObj = row.get("provider_id");
-        map.put("providerId", provIdObj != null ? Long.valueOf(String.valueOf(provIdObj)) : 2L);
+        map.put("providerId", provIdObj != null ? String.valueOf(provIdObj) : "2");
         map.put("providerName", providerFullName);
         String pPhone = (String) row.get("provider_phone");
         map.put("providerPhone", pPhone != null ? pPhone : "+216 22 789 012");

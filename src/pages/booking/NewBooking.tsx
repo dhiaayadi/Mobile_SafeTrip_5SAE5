@@ -282,6 +282,11 @@ export const NewBooking: React.FC = () => {
           throw new Error(data.error || 'Erreur lors de l\'enregistrement dans la base de données');
         }
 
+        const bRef = data.booking?.referenceNumber || data.booking?.reference_number || data.booking?.id;
+        if (bRef) {
+          localStorage.setItem('homecare_last_booking_ref', String(bRef));
+        }
+
         setCreatedBooking(data.booking);
         setIsConfirmed(true);
       } catch (err: any) {
@@ -402,7 +407,10 @@ export const NewBooking: React.FC = () => {
               <button
                 type="button"
                 className="hc-btn hc-btn-primary"
-                onClick={() => navigate(`/tracking/${createdBooking?.referenceNumber || createdBooking?.id || ''}`)}
+                onClick={() => {
+                  const targetRef = createdBooking?.referenceNumber || createdBooking?.reference_number || createdBooking?.id || localStorage.getItem('homecare_last_booking_ref') || '';
+                  navigate(`/tracking/${targetRef}`);
+                }}
               >
                 Suivre l'intervention en direct (GPS)
               </button>
