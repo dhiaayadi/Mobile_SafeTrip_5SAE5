@@ -102,4 +102,9 @@ public class ProviderRepository {
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class);
         return count != null ? count : 0;
     }
+
+    public int updateBio(UUID id, String bio, String title) {
+        String sql = "UPDATE providers SET bio = ?, title = COALESCE(?, title), updated_at = NOW() WHERE id = ?";
+        return jdbcTemplate.update(sql, bio, title, id);
+    }
 }

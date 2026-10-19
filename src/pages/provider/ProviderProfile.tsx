@@ -1,35 +1,74 @@
-import React, { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useContext, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { AuthContext } from '../../App';
 import './ProviderProfile.css';
 import type { Provider, Review } from '../../types';
 
+import { BioAssistantModal } from '../../components/ai/BioAssistantModal';
+
 export const ProviderProfile: React.FC = () => {
   const navigate = useNavigate();
+  const { id: paramId } = useParams<{ id?: string }>();
   const { user: currentUser } = useContext(AuthContext);
   const [activeTab, setActiveTab] = useState<'about' | 'reviews' | 'availability'>('about');
   const [selectedDay, setSelectedDay] = useState<string>('Lundi');
+  const [profileData, setProfileData] = useState<any>(null);
+
+  // Module 1B — Bio Assistant State
+  const [isBioModalOpen, setIsBioModalOpen] = useState<boolean>(false);
+  const [customBio, setCustomBio] = useState<string | null>(null);
+  const [customTitle, setCustomTitle] = useState<string | null>(null);
+  const [customTags, setCustomTags] = useState<string[] | null>(null);
+  const [bioSavedToast, setBioSavedToast] = useState<boolean>(false);
+
+  const targetId = paramId || (currentUser?.role === 'prestataire' ? currentUser?.id : null);
+
+  useEffect(() => {
+    // Restore locally saved bio if available
+    try {
+      const savedBio = localStorage.getItem(`hc_bio_${targetId || 'current'}`);
+      const savedTitle = localStorage.getItem(`hc_title_${targetId || 'current'}`);
+      if (savedBio) setCustomBio(savedBio);
+      if (savedTitle) setCustomTitle(savedTitle);
+    } catch {}
+
+    if (targetId) {
+      fetch(`http://localhost:5000/api/providers/${targetId}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.provider) {
+            setProfileData(data.provider);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [targetId]);
+
+  const providerName =
+    profileData?.name ||
+    [profileData?.firstName, profileData?.lastName].filter(Boolean).join(' ') ||
+    (currentUser?.role === 'prestataire' ? (currentUser.name || [currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ')) : 'Laurent Moreau');
 
   const provider: Provider = {
-    id: 'prov-204',
-    name: 'Laurent Moreau',
-    email: 'l.moreau@artisan-pro.fr',
-    phone: '06 78 90 12 34',
+    id: profileData?.id || currentUser?.id || 'prov-204',
+    name: providerName,
+    email: profileData?.email || currentUser?.email || 'pro@homecare.com',
+    phone: profileData?.phone || currentUser?.phone || '06 78 90 12 34',
     role: 'provider',
-    avatarUrl: '👨‍🔧',
-    title: 'Maître Plombier Chauffagiste & Sanitaire',
-    businessName: 'Moreau Dépannage & Rénovation SAS',
-    bio: 'Artisan diplômé avec plus de 12 ans d’expérience en région parisienne. Spécialisé dans le dépannage express (recherche et colmatage de fuites, débouchage haute pression) et la pose complète de salles de bain et chauffe-eaux nouvelle génération. Travail propre, soigné et garanti décennale.',
-    hourlyRate: 55,
-    rating: 4.9,
-    reviewsCount: 148,
-    trustScore: 98,
-    responseTime: '< 15 min',
-    completedJobs: 412,
+    avatarUrl: profileData?.avatarUrl || currentUser?.avatarUrl || '👨‍🔧',
+    title: customTitle || profileData?.title || 'Artisan Professionnel Certifié',
+    businessName: profileData?.businessName || currentUser?.companyName || 'HomeCare Services Pro',
+    bio: customBio || profileData?.bio || `Artisan professionnel vérifié sur HomeCare. Prestations soignées et garanties.`,
+    hourlyRate: profileData?.hourlyRate ? Number(profileData.hourlyRate) : 50,
+    rating: profileData?.rating ? Number(profileData.rating) : 5.0,
+    reviewsCount: profileData?.reviewsCount ?? 0,
+    trustScore: profileData?.trustScore ? Number(profileData.trustScore) : 98,
+    responseTime: profileData?.responseTime || '< 15 min',
+    completedJobs: profileData?.completedJobs ?? 0,
     verified: true,
-    badges: ['Vérifié HomeCare', 'Top Rated 2024', 'Intervention Express', 'Assurance Décennale'],
-    specialties: ['Plomberie', 'Chauffage', 'Débouchage', 'Chauffe-eau', 'Rénovation Salle de Bain'],
-    distance: '2.4 km de chez vous',
+    badges: profileData?.badges || ['Vérifié HomeCare', 'Artisan Certifié', 'Intervention Rapide'],
+    specialties: customTags || profileData?.specialties || (profileData?.specialty ? [profileData.specialty] : ['Services']),
+    distance: profileData?.location?.city ? `Secteur ${profileData.location.city}` : 'À proximité',
     workingHours: {
       'Lundi': { start: '08:00', end: '19:00', active: true },
       'Mardi': { start: '08:00', end: '19:00', active: true },
@@ -42,27 +81,11 @@ export const ProviderProfile: React.FC = () => {
     reviews: [
       {
         id: 'rev-1',
-        authorName: 'Éric Dufresne',
+        authorName: 'Sami Ben Amor',
         rating: 5,
-        date: '14 Octobre 2024',
-        comment: 'Laurent est intervenu chez nous pour une fuite importante sous baignoire. Arrivé en moins de 30 minutes avec un équipement complet. Problème réglé immédiatement et facture conforme au devis !',
-        serviceCategory: 'Plomberie d’urgence'
-      },
-      {
-        id: 'rev-2',
-        authorName: 'Mireille Laroche',
-        rating: 5,
-        date: '28 Septembre 2024',
-        comment: 'Remplacement de notre ballon d’eau chaude. Chantier rendu impeccable, explications limpides sur le fonctionnement. Un vrai professionnel digne de confiance.',
-        serviceCategory: 'Chauffe-eau'
-      },
-      {
-        id: 'rev-3',
-        authorName: 'Julien Tessier',
-        rating: 4,
-        date: '12 Septembre 2024',
-        comment: 'Bonne prestation de débouchage de canalisation. Ponctuel et sympathique. Rien à redire sur la qualité du service.',
-        serviceCategory: 'Débouchage'
+        date: 'Hier',
+        comment: 'Très bonne intervention, rapide et efficace.',
+        serviceCategory: profileData?.specialty || 'Service'
       }
     ]
   };
@@ -220,8 +243,41 @@ export const ProviderProfile: React.FC = () => {
             {activeTab === 'about' && (
               <div className="hc-prov-tab-panel">
                 <div className="hc-panel-section">
-                  <h2 className="hc-panel-title">Présentation du professionnel</h2>
-                  <p className="hc-prov-bio-text">{provider.bio}</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
+                    <h2 className="hc-panel-title" style={{ margin: 0 }}>Présentation du professionnel</h2>
+                    <button
+                      type="button"
+                      onClick={() => setIsBioModalOpen(true)}
+                      style={{
+                        background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '0.5rem 1rem',
+                        fontSize: '0.85rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        boxShadow: '0 2px 8px rgba(5, 150, 105, 0.25)',
+                        transition: 'all 0.2s'
+                      }}
+                      title="Générer ou optimiser votre bio avec l'IA Gemini"
+                    >
+                      <span>✨</span>
+                      <span>Assistant Bio IA (Gemini)</span>
+                    </button>
+                  </div>
+
+                  {bioSavedToast && (
+                    <div style={{ background: '#dcfce7', border: '1px solid #86efac', color: '#15803d', padding: '0.75rem 1rem', borderRadius: '10px', fontSize: '0.88rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span>✅</span>
+                      <span><strong>Bio mise à jour avec succès !</strong> Votre présentation a été enrichie et valorisée par Gemini.</span>
+                    </div>
+                  )}
+
+                  <p className="hc-prov-bio-text" style={{ whiteSpace: 'pre-line' }}>{provider.bio}</p>
                 </div>
 
                 <div className="hc-panel-section">
@@ -417,6 +473,44 @@ export const ProviderProfile: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Module 1B : Modal Assistant Bio IA */}
+      <BioAssistantModal
+        isOpen={isBioModalOpen}
+        onClose={() => setIsBioModalOpen(false)}
+        initialData={{
+          job: provider.title || 'Artisan Professionnel',
+          experience: '8 ans d\'expérience',
+          specialties: provider.specialties || ['Services'],
+          zone: provider.distance || 'Paris & région',
+          currentBio: provider.bio
+        }}
+        onApplyBio={(newBio, headline, tags) => {
+          setCustomBio(newBio);
+          if (headline) setCustomTitle(headline);
+          if (tags && tags.length > 0) setCustomTags(tags);
+          setBioSavedToast(true);
+          setTimeout(() => setBioSavedToast(false), 5000);
+
+          const pid = provider.id || 'current';
+          try {
+            localStorage.setItem(`hc_bio_${pid}`, newBio);
+            if (headline) localStorage.setItem(`hc_title_${pid}`, headline);
+          } catch {}
+
+          try {
+            const token = localStorage.getItem('homecare_token');
+            fetch(`http://localhost:5000/api/providers/${pid}/bio`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {})
+              },
+              body: JSON.stringify({ bio: newBio, title: headline })
+            }).catch(() => {});
+          } catch {}
+        }}
+      />
     </div>
   );
 };

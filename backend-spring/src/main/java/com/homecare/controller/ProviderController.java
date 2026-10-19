@@ -61,4 +61,20 @@ public class ProviderController {
         List<Map<String, Object>> reviews = reviewService.getReviews(id);
         return ResponseEntity.ok(Collections.singletonMap("reviews", reviews));
     }
+
+    @PutMapping("/{id}/bio")
+    public ResponseEntity<?> updateProviderBio(@PathVariable UUID id, @RequestBody Map<String, String> body) {
+        String bio = body.get("bio");
+        String title = body.get("title");
+        boolean updated = providerService.updateProviderBio(id, bio, title);
+        if (!updated) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Collections.singletonMap("error", "Prestataire non trouvé"));
+        }
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("message", "Bio mise à jour avec succès");
+        resp.put("bio", bio != null ? bio : "");
+        if (title != null) resp.put("title", title);
+        return ResponseEntity.ok(resp);
+    }
 }

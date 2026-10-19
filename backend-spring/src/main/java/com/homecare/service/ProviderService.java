@@ -89,4 +89,8 @@ public class ProviderService {
 
         return m;
     }
+
+    public boolean updateProviderBio(UUID id, String bio, String title) {
+        return providerRepository.updateBio(id, bio, title) > 0;
+    }
 }

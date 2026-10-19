@@ -1,6 +1,7 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { AuthContext } from '../../App';
+import { AuthContext } from '../../context/AuthContext';
+import { trackingApi } from '../../services/homecareApi';
 import type { User } from '../../types';
 import './ProviderSpace.css';
 
@@ -17,18 +18,101 @@ interface NavItem {
   badge?: number;
 }
 
-const navItems: NavItem[] = [
-  { icon: '📈', label: 'Tableau de bord', path: '/provider/dashboard', end: true },
-  { icon: '🪪', label: 'Mon profil pro', path: '/provider/profile' },
-];
-
 export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
+  const [lastInterventionId, setLastInterventionId] = useState<number | string | null>(null);
   const { logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
+
+  // ─── Récupère l'ID de la DERNIÈRE mission du prestataire connecté ────────
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchLastId = async () => {
+      try {
+        // Identifier le prestataire connecté
+        let proEmail: string | undefined;
+        let proId: string | undefined;
+        let proName: string | undefined;
+        try {
+          const raw = localStorage.getItem('homecare_active_user') || localStorage.getItem('homecare_user');
+          const saved = raw ? JSON.parse(raw) : null;
+          proEmail = (user?.email || saved?.email)?.toLowerCase();
+          proId = user?.id ? String(user.id) : saved?.id ? String(saved.id) : undefined;
+          proName = (user?.name || saved?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' '))?.toLowerCase();
+        } catch {}
+
+        // 1. Vérifier via l'API bookings du prestataire
+        const token = localStorage.getItem('homecare_token');
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        };
+
+        const res = await fetch('http://localhost:5000/api/bookings', { headers }).catch(() => null);
+        if (res && res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data?.bookings && Array.isArray(data.bookings)) {
+            // Filtrer les missions acceptées / en cours
+            const activeBookings = data.bookings.filter((b: any) =>
+              ['confirmed', 'provider_en_route', 'provider_arrived', 'in_progress'].includes(b.status)
+            );
+            if (activeBookings.length > 0) {
+              if (!cancelled) {
+                setLastInterventionId(activeBookings[0].id || activeBookings[0].referenceNumber);
+              }
+              return;
+            }
+          }
+        }
+
+        // 2. Vérifier via trackingApi
+        const all = await trackingApi.getAllInterventions().catch(() => []);
+        if (cancelled || !all || !Array.isArray(all) || all.length === 0) return;
+
+        const myInterventions = all.filter((iv: any) => {
+          const matchEmail = proEmail && (iv.providerEmail?.toLowerCase() === proEmail);
+          const matchId = proId && (String(iv.providerId) === proId);
+          const matchName = proName && iv.providerName && (iv.providerName.toLowerCase().includes(proName) || proName.includes(iv.providerName.toLowerCase()));
+          return matchEmail || matchId || matchName;
+        });
+
+        if (myInterventions.length === 0) {
+          if (!cancelled) setLastInterventionId(null);
+          return;
+        }
+
+        myInterventions.sort((a, b) => {
+          const dateA = new Date(a.updatedAt || a.scheduledAt || 0).getTime();
+          const dateB = new Date(b.updatedAt || b.scheduledAt || 0).getTime();
+          return dateB - dateA;
+        });
+
+        if (!cancelled && myInterventions[0]) {
+          setLastInterventionId(myInterventions[0].id);
+        }
+      } catch (err) {
+        console.warn('ProviderSpace: impossible de charger l\'id intervention:', err);
+      }
+    };
+
+    fetchLastId();
+    const interval = setInterval(fetchLastId, 15000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [user?.email, user?.id]);
+
+  const trackingPath = lastInterventionId ? `/tracking/${lastInterventionId}` : '/tracking';
+
+  const navItems: NavItem[] = [
+    { icon: '📊', label: 'Tableau de bord', path: '/provider/dashboard', end: true },
+    { icon: '📅', label: 'Mon Planning', path: '/bookings' },
+    { icon: '💬', label: 'Messagerie instantanée', path: '/chat/1', badge: 2 },
+    { icon: '📍', label: 'Suivi & Trajet GPS', path: trackingPath },
+    { icon: '👤', label: 'Mon profil pro', path: '/provider/profile' },
+  ];
 
   const handleLogout = () => {
     logout();
@@ -37,11 +121,14 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
 
   const getPageTitle = () => {
     const path = location.pathname;
+    if (path.startsWith('/chat')) return 'Messagerie instantanée';
+    if (path.startsWith('/tracking')) return 'Suivi & Trajet GPS';
     if (path.includes('profile')) return 'Mon Profil Pro';
     return 'Tableau de bord Pro';
   };
 
-  const initials = user ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() : 'P';
+  const displayName = user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Prestataire';
+  const initials = displayName.split(' ').map(p => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'P';
 
   return (
     <div className="provider-space">
@@ -61,6 +148,7 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
             <button
               className="ps-collapse-btn"
               onClick={() => setCollapsed(!collapsed)}
+              title={collapsed ? 'Agrandir' : 'Réduire'}
             >
               {collapsed ? '▶' : '◀'}
             </button>
@@ -71,8 +159,10 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
         <div className="ps-user-mini">
           <div className="ps-user-avatar">{initials}</div>
           <div className="ps-user-info">
-            <div className="ps-user-name">{user ? `${user.firstName} ${user.lastName}` : 'Prestataire'}</div>
-            <div className="ps-user-role">🔧 Artisan Certifié ✓</div>
+            <div className="ps-user-name">{displayName}</div>
+            <div className="ps-user-role">
+              {(user as any)?.specialty ? `${(user as any).specialty} ✓` : 'Artisan Certifié ✓'}
+            </div>
           </div>
         </div>
 
@@ -85,7 +175,7 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div className={isOnline ? 'ps-online-dot' : 'ps-offline-dot'} />
                 <span className="ps-status-text">
-                  {isOnline ? '🟢 En ligne' : '🔴 Hors ligne'}
+                  {isOnline ? '🟢 En ligne' : '⚪ Hors ligne'}
                 </span>
               </div>
               <button
@@ -128,8 +218,8 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
 
         <div className="ps-sidebar-footer">
           <button className="ps-logout-btn" onClick={handleLogout}>
-            <span className="ps-logout-icon">🚪</span>
-            <span className="ps-logout-text">Déconnexion</span>
+            <span className="cs-logout-icon">🚪</span>
+            <span className="cs-logout-text">Déconnexion</span>
           </button>
         </div>
       </aside>
@@ -142,14 +232,28 @@ export const ProviderSpace: React.FC<ProviderSpaceProps> = ({ children, user }) 
             <div className="ps-breadcrumb">
               <span>HomeCare</span>
               <span className="ps-breadcrumb-sep">/</span>
-              <span className="ps-space-tag">🔧 Espace Pro</span>
+              <span className="ps-space-tag">Espace Pro</span>
               <span className="ps-breadcrumb-sep">/</span>
               <span className="ps-breadcrumb-current">{getPageTitle()}</span>
             </div>
           </div>
           <div className="ps-topbar-right">
+            <NavLink
+              to="/chat/1"
+              className="ps-topbar-btn"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#EFF6FF',
+                color: '#1D4ED8',
+                border: '1px solid #BFDBFE',
+              }}
+            >
+              💬 Messagerie (2)
+            </NavLink>
             <NavLink to="/provider/profile" className="ps-topbar-btn">
-              🪪 Mon profil pro
+              👤 Mon profil pro
             </NavLink>
             <button
               type="button"

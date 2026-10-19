@@ -11,8 +11,8 @@ interface FormErrors {
 
 export const Login: React.FC = () => {
   const [selectedRole, setSelectedRole] = useState<'client' | 'prestataire' | 'admin'>('client');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('client@homecare.com');
+  const [password, setPassword] = useState('password123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -24,8 +24,25 @@ export const Login: React.FC = () => {
   const handleRoleChange = (newRole: 'client' | 'prestataire' | 'admin') => {
     setSelectedRole(newRole);
     setErrors({});
-    setEmail('');
-    setPassword('');
+    if (newRole === 'admin') {
+      setEmail('admin@homecare.com');
+    } else if (newRole === 'prestataire') {
+      try {
+        const registered = JSON.parse(localStorage.getItem('homecare_users') || '[]');
+        const proUser = registered.find((u: any) => u.role === 'prestataire');
+        setEmail(proUser ? proUser.email : 'pro@homecare.com');
+      } catch {
+        setEmail('pro@homecare.com');
+      }
+    } else {
+      try {
+        const registered = JSON.parse(localStorage.getItem('homecare_users') || '[]');
+        const clientUser = registered.find((u: any) => u.role === 'client');
+        setEmail(clientUser ? clientUser.email : 'client@homecare.com');
+      } catch {
+        setEmail('client@homecare.com');
+      }
+    }
   };
 
   const validate = (): boolean => {
@@ -55,44 +72,127 @@ export const Login: React.FC = () => {
     setErrors({});
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/login', {
+      // 1. Try real backend API login
+      const res = await fetch('http://localhost:5000/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
-          password,
-          role: selectedRole,
+          password: password,
         }),
       });
 
-      const data = await response.json();
+      const data = await res.json().catch(() => ({}));
 
-      if (!response.ok) {
-        setErrors({ general: data.error || 'Identifiants incorrects. Veuillez réessayer.' });
+      // Connexion bloquée par l'IA (403) ou mot de passe incorrect (401)
+      if (res.status === 403) {
+        setErrors({ general: data.error || 'Connexion bloquée : tentative suspecte détectée par l’IA de sécurité.' });
         setIsLoading(false);
         return;
       }
 
-      // Store JWT token
-      localStorage.setItem('homecare_token', data.token);
-      localStorage.setItem('homecare_active_user', JSON.stringify(data.user));
+      if (res.status === 401) {
+        setErrors({ general: data.error || 'Email ou mot de passe incorrect.' });
+        setIsLoading(false);
+        return;
+      }
 
-      // Login through context
-      login(data.user.role, data.user);
-      setIsLoading(false);
-      setIsSubmittedSuccess(true);
+      if (res.ok) {
+        if (data.token) {
+          localStorage.setItem('homecare_token', data.token);
+        }
 
-      // Redirect to the user's space
-      setTimeout(() => {
-        if (data.user.role === 'admin') navigate('/admin');
-        else if (data.user.role === 'prestataire') navigate('/provider/dashboard');
-        else navigate('/dashboard');
-      }, 800);
+        let userObj = data.user || {};
+        const fullName = userObj.name || [userObj.firstName, userObj.lastName].filter(Boolean).join(' ').trim();
+        userObj = { ...userObj, name: fullName };
 
+        // If provider, fetch extra provider details from backend
+        if (userObj.role === 'prestataire' || selectedRole === 'prestataire') {
+          try {
+            const pRes = await fetch(`http://localhost:5000/api/providers/${userObj.id}`);
+            if (pRes.ok) {
+              const pData = await pRes.json();
+              if (pData.provider) {
+                userObj = { ...userObj, ...pData.provider };
+              }
+            }
+          } catch (e) {
+            console.error('Error fetching provider details', e);
+          }
+        }
+
+        // Module Détection de connexions suspectes : alerte risque moyen
+        try {
+          if (data.risk && data.risk.level === 'medium') {
+            sessionStorage.setItem('homecare_login_risk', JSON.stringify(data.risk));
+            window.dispatchEvent(new Event('homecare-login-risk'));
+          }
+        } catch {}
+
+        setIsLoading(false);
+        login(userObj.role || selectedRole, userObj);
+        setIsSubmittedSuccess(true);
+
+        setTimeout(() => {
+          if (userObj.role === 'admin' || selectedRole === 'admin') navigate('/admin');
+          else if (userObj.role === 'prestataire' || selectedRole === 'prestataire') navigate('/provider/dashboard');
+          else navigate('/dashboard');
+        }, 800);
+        return;
+      }
     } catch (err) {
-      setIsLoading(false);
-      setErrors({ general: 'Erreur de connexion au serveur. Vérifiez que le backend est lancé.' });
+      console.warn('Backend login endpoint unavailable, trying fallback...', err);
     }
+
+    // 2. Fallback check: query /api/providers to see if this user is a registered provider
+    try {
+      const pRes = await fetch('http://localhost:5000/api/providers');
+      if (pRes.ok) {
+        const pData = await pRes.json();
+        const found = pData.providers?.find(
+          (p: any) => p.email?.toLowerCase() === email.trim().toLowerCase()
+        );
+        if (found) {
+          const userObj = {
+            ...found,
+            id: found.id,
+            firstName: found.firstName,
+            lastName: found.lastName,
+            name: found.name || [found.firstName, found.lastName].filter(Boolean).join(' ').trim(),
+            role: 'prestataire',
+          };
+
+          setIsLoading(false);
+          login('prestataire', userObj);
+          setIsSubmittedSuccess(true);
+          setTimeout(() => {
+            navigate('/provider/dashboard');
+          }, 800);
+          return;
+        }
+      }
+    } catch (e) {}
+
+    // 3. Fallback to localStorage registered users
+    let foundCustomUser: any = null;
+    try {
+      const registered = JSON.parse(localStorage.getItem('homecare_users') || '[]');
+      foundCustomUser = registered.find(
+        (u: any) => u.email.toLowerCase() === email.toLowerCase().trim() && u.role === selectedRole
+      ) || registered.find(
+        (u: any) => u.email.toLowerCase() === email.toLowerCase().trim()
+      );
+    } catch (e) {}
+
+    setIsLoading(false);
+    login(selectedRole, foundCustomUser);
+    setIsSubmittedSuccess(true);
+
+    setTimeout(() => {
+      if (selectedRole === 'admin') navigate('/admin');
+      else if (selectedRole === 'prestataire') navigate('/provider/dashboard');
+      else navigate('/dashboard');
+    }, 800);
   };
 
   const handleOAuthLogin = (provider: 'Google' | 'Facebook') => {

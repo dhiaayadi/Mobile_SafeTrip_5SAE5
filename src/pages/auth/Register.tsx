@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import './Register.css';
 import type { UserRole } from '../../types';
 
@@ -55,6 +55,14 @@ export const Register: React.FC = () => {
 
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+
+  // Refs & noms de fichiers pour les uploads réels
+  const idFileRef = useRef<HTMLInputElement>(null);
+  const insuranceFileRef = useRef<HTMLInputElement>(null);
+  const kbisFileRef = useRef<HTMLInputElement>(null);
+  const [idFileName, setIdFileName] = useState<string>('');
+  const [insuranceFileName, setInsuranceFileName] = useState<string>('');
+  const [kbisFileName, setKbisFileName] = useState<string>('');
 
   const availableSpecialties = [
     { id: 'plomberie', name: 'Plomberie', icon: '🔧' },
@@ -510,19 +518,35 @@ export const Register: React.FC = () => {
                     <div className="hc-documents-section">
                       <h3 className="hc-docs-title">Documents justificatifs requis</h3>
                       
+                      {/* ── Pièce d'identité ── */}
                       <div className="hc-upload-row">
                         <div className="hc-upload-box">
                           <div className="hc-upload-info">
                             <span className="hc-doc-icon">🪪</span>
                             <div>
                               <div className="hc-doc-name">Pièce d'identité officielle *</div>
-                              <div className="hc-doc-sub">CNI ou Passeport en cours de validité</div>
+                              <div className="hc-doc-sub">
+                                {idFileName ? `📄 ${idFileName}` : 'CNI ou Passeport en cours de validité'}
+                              </div>
                             </div>
                           </div>
+                          <input
+                            ref={idFileRef}
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                setIdFileName(file.name);
+                                setFormData({ ...formData, idFileUploaded: true });
+                              }
+                            }}
+                          />
                           <button
                             type="button"
                             className={`hc-upload-btn ${formData.idFileUploaded ? 'uploaded' : ''}`}
-                            onClick={() => setFormData({ ...formData, idFileUploaded: !formData.idFileUploaded })}
+                            onClick={() => idFileRef.current?.click()}
                           >
                             {formData.idFileUploaded ? '✓ Téléversé' : 'Choisir un fichier'}
                           </button>
@@ -530,19 +554,35 @@ export const Register: React.FC = () => {
                         {errors.idFileUploaded && <span className="hc-err-msg">{errors.idFileUploaded}</span>}
                       </div>
 
+                      {/* ── Attestation d'assurance ── */}
                       <div className="hc-upload-row">
                         <div className="hc-upload-box">
                           <div className="hc-upload-info">
                             <span className="hc-doc-icon">📑</span>
                             <div>
                               <div className="hc-doc-name">Attestation d'Assurance Professionnelle *</div>
-                              <div className="hc-doc-sub">Responsabilité Civile Pro ou Décennale</div>
+                              <div className="hc-doc-sub">
+                                {insuranceFileName ? `📄 ${insuranceFileName}` : 'Responsabilité Civile Pro ou Décennale'}
+                              </div>
                             </div>
                           </div>
+                          <input
+                            ref={insuranceFileRef}
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                setInsuranceFileName(file.name);
+                                setFormData({ ...formData, insuranceFileUploaded: true });
+                              }
+                            }}
+                          />
                           <button
                             type="button"
                             className={`hc-upload-btn ${formData.insuranceFileUploaded ? 'uploaded' : ''}`}
-                            onClick={() => setFormData({ ...formData, insuranceFileUploaded: !formData.insuranceFileUploaded })}
+                            onClick={() => insuranceFileRef.current?.click()}
                           >
                             {formData.insuranceFileUploaded ? '✓ Téléversé' : 'Choisir un fichier'}
                           </button>
@@ -550,25 +590,42 @@ export const Register: React.FC = () => {
                         {errors.insuranceFileUploaded && <span className="hc-err-msg">{errors.insuranceFileUploaded}</span>}
                       </div>
 
+                      {/* ── KBIS (optionnel) ── */}
                       <div className="hc-upload-row">
                         <div className="hc-upload-box">
                           <div className="hc-upload-info">
                             <span className="hc-doc-icon">🏢</span>
                             <div>
                               <div className="hc-doc-name">Extrait KBIS ou Avis Sirene (optionnel)</div>
-                              <div className="hc-doc-sub">Moins de 3 mois pour le badge vérifié</div>
+                              <div className="hc-doc-sub">
+                                {kbisFileName ? `📄 ${kbisFileName}` : 'Moins de 3 mois pour le badge vérifié'}
+                              </div>
                             </div>
                           </div>
+                          <input
+                            ref={kbisFileRef}
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                setKbisFileName(file.name);
+                                setFormData({ ...formData, kbisFileUploaded: true });
+                              }
+                            }}
+                          />
                           <button
                             type="button"
                             className={`hc-upload-btn ${formData.kbisFileUploaded ? 'uploaded' : ''}`}
-                            onClick={() => setFormData({ ...formData, kbisFileUploaded: !formData.kbisFileUploaded })}
+                            onClick={() => kbisFileRef.current?.click()}
                           >
                             {formData.kbisFileUploaded ? '✓ Téléversé' : 'Choisir un fichier'}
                           </button>
                         </div>
                       </div>
                     </div>
+
                   </>
                 ) : (
                   <>

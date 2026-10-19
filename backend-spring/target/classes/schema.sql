@@ -38,7 +38,7 @@ EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE payment_status AS ENUM ('pending', 'held', 'released', 'refunded');
+  CREATE TYPE payment_status AS ENUM ('pending', 'held', 'released', 'refunded', 'failed');
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;
 
@@ -167,7 +167,7 @@ CREATE TABLE IF NOT EXISTS booking_timeline (
   timestamp TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 7. PAYMENTS
+-- 7. PAYMENTS (Paiements escrow Stripe)
 CREATE TABLE IF NOT EXISTS payments (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -176,22 +176,56 @@ CREATE TABLE IF NOT EXISTS payments (
   provider_amount DECIMAL(10,2) DEFAULT 0,
   status payment_status DEFAULT 'pending',
   method payment_method DEFAULT 'card',
+  stripe_payment_intent_id VARCHAR(255),
+  carte_marque VARCHAR(50),
+  last4 VARCHAR(4),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 7b. TRANSACTIONS (Traçabilité comptable : PAIEMENT, VERSEMENT, COMMISSION, REMBOURSEMENT)
+CREATE TABLE IF NOT EXISTS transactions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  payment_id UUID REFERENCES payments(id) ON DELETE SET NULL,
+  booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL,
+  type VARCHAR(50) NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  description TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 7c. STRIPE_EVENT (Idempotence des webhooks Stripe)
+CREATE TABLE IF NOT EXISTS stripe_event (
+  event_id VARCHAR(255) PRIMARY KEY,
+  type VARCHAR(100),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
 -- 8. REVIEWS
 CREATE TABLE IF NOT EXISTS reviews (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  booking_id UUID REFERENCES bookings(id) ON DELETE SET NULL,
+  booking_id UUID UNIQUE REFERENCES bookings(id) ON DELETE SET NULL,
   client_id UUID REFERENCES users(id) ON DELETE SET NULL,
   provider_id UUID REFERENCES providers(id) ON DELETE SET NULL,
   rating INTEGER CHECK (rating >= 1 AND rating <= 5),
+  punctuality_rating INTEGER CHECK (punctuality_rating >= 1 AND punctuality_rating <= 5),
+  quality_rating INTEGER CHECK (quality_rating >= 1 AND quality_rating <= 5),
+  friendliness_rating INTEGER CHECK (friendliness_rating >= 1 AND friendliness_rating <= 5),
   comment TEXT,
   photos TEXT[],
+  recommend BOOLEAN DEFAULT true,
   service_category VARCHAR(100),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- 8b. REVIEW_PHOTOS (Photos jointes aux avis)
+CREATE TABLE IF NOT EXISTS review_photos (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  review_id UUID NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+  photo_url TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 
 -- 9. DISPUTES
 CREATE TABLE IF NOT EXISTS disputes (
@@ -283,3 +317,21 @@ CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(user_id, is_r
 CREATE INDEX IF NOT EXISTS idx_chat_messages_booking ON chat_messages(booking_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
+CREATE INDEX IF NOT EXISTS idx_payments_booking ON payments(booking_id);
+CREATE INDEX IF NOT EXISTS idx_payments_stripe_intent ON payments(stripe_payment_intent_id);
+CREATE INDEX IF NOT EXISTS idx_transactions_payment ON transactions(payment_id);
+CREATE INDEX IF NOT EXISTS idx_transactions_booking ON transactions(booking_id);
+
+-- 11. LOGIN HISTORY (Détection de connexions suspectes — IsolationForest IA)
+CREATE TABLE IF NOT EXISTS login_history (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  email VARCHAR(255) NOT NULL,
+  ip VARCHAR(50),
+  user_agent TEXT,
+  success BOOLEAN DEFAULT false,
+  risk_score INTEGER,
+  risk_level VARCHAR(20),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_login_history_email ON login_history(email);
+

@@ -1,5 +1,5 @@
-import React, { useState, createContext } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import type { User, UserRole } from './types';
 
 // Space Layout components (3 distinct spaces)
@@ -24,29 +24,228 @@ import { TrackingView } from './pages/tracking/TrackingView';
 import { ChatView } from './pages/chat/ChatView';
 import { NotificationCenter } from './pages/notifications/NotificationCenter';
 import { PaymentView } from './pages/payment/PaymentView';
+import { PaymentSuccess } from './pages/payment/PaymentSuccess';
 import { ReviewForm } from './pages/reviews/ReviewForm';
+import { MyReviews } from './pages/reviews/MyReviews';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { TransactionsView } from './pages/admin/TransactionsView';
 import { ProviderManagement } from './pages/admin/ProviderManagement';
 import { DisputeManagement } from './pages/admin/DisputeManagement';
 import { ClientDashboard } from './pages/dashboard/ClientDashboard';
 import { ProviderDashboard } from './pages/dashboard/ProviderDashboard';
+import { LoginRiskBanner } from './components/ai/LoginRiskBanner';
 
 import './App.css';
 
-// Mock users removed - authentication is now handled by the real backend API (PostgreSQL)
+// ── TrackingRedirect : affiche la dernière intervention du client OU un état vide ──
+const TrackingRedirect: React.FC = () => {
+  const [targetId, setTargetId] = useState<number | string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  // Identifier l'utilisateur connecté
+  let savedUser: any = null;
+  try {
+    const raw = localStorage.getItem('homecare_active_user') || localStorage.getItem('homecare_user');
+    if (raw) savedUser = JSON.parse(raw);
+  } catch {}
+
+  const isProvider = savedUser?.role === 'prestataire' || savedUser?.role === 'provider';
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchLastId = async () => {
+      try {
+        const uEmail = savedUser?.email?.toLowerCase();
+        const uId = savedUser?.id ? String(savedUser.id) : undefined;
+        const uName = (savedUser?.name || [savedUser?.firstName, savedUser?.lastName].filter(Boolean).join(' '))?.toLowerCase();
+
+        // 1. Si prestataire : vérifier d'abord ses réservations actives via l'API bookings
+        if (isProvider) {
+          const token = localStorage.getItem('homecare_token');
+          const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          };
+          const bRes = await fetch('http://localhost:5000/api/bookings', { headers }).catch(() => null);
+          if (bRes && bRes.ok) {
+            const bData = await bRes.json().catch(() => null);
+            if (bData?.bookings && Array.isArray(bData.bookings)) {
+              const active = bData.bookings.filter((b: any) =>
+                ['confirmed', 'provider_en_route', 'provider_arrived', 'in_progress'].includes(b.status)
+              );
+              if (active.length > 0 && !cancelled) {
+                setTargetId(active[0].id || active[0].referenceNumber);
+                setLoading(false);
+                return;
+              }
+            }
+          }
+        }
+
+        // 2. Vérifier via trackingApi
+        const all = await (await import('./services/homecareApi')).trackingApi.getAllInterventions();
+        if (cancelled) return;
+
+        if (!all || !Array.isArray(all) || all.length === 0) {
+          setLoading(false);
+          return;
+        }
+
+        let filtered: any[] = [];
+        if (isProvider) {
+          // Filtrer par prestataire
+          filtered = all.filter((iv: any) => {
+            const matchEmail = uEmail && iv.providerEmail?.toLowerCase() === uEmail;
+            const matchId = uId && String(iv.providerId) === uId;
+            const matchName = uName && iv.providerName && (iv.providerName.toLowerCase().includes(uName) || uName.includes(iv.providerName.toLowerCase()));
+            return matchEmail || matchId || matchName;
+          });
+        } else {
+          // Filtrer par client
+          filtered = all.filter((iv: any) => {
+            const matchEmail = uEmail && iv.clientEmail?.toLowerCase() === uEmail;
+            const matchId = uId && String(iv.clientId) === uId;
+            return matchEmail || matchId;
+          });
+        }
+
+        // Si aucune intervention pour ce compte → targetId reste null
+        if (filtered.length === 0) {
+          if (!cancelled) setLoading(false);
+          return;
+        }
+
+        filtered.sort((a, b) => {
+          const da = new Date(a.updatedAt || a.scheduledAt || 0).getTime();
+          const db = new Date(b.updatedAt || b.scheduledAt || 0).getTime();
+          return db - da;
+        });
+
+        if (!cancelled && filtered[0]) {
+          const tId = filtered[0].interventionCode || filtered[0].bookingId || filtered[0].id;
+          setTargetId(tId);
+        }
+      } catch {
+        // En cas d'erreur API → targetId reste null
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    fetchLastId();
+    return () => { cancelled = true; };
+  }, [isProvider, savedUser?.email, savedUser?.id]);
+
+  if (loading) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', flexDirection: 'column', gap: 16 }}>
+      <div style={{ width: 36, height: 36, border: '3px solid #E5E7EB', borderTop: '3px solid #2563EB', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+      <p style={{ color: '#6B7280', fontSize: '0.9rem', margin: 0 }}>Chargement du suivi...</p>
+    </div>
+  );
+
+  // Si l'utilisateur a une intervention → rediriger vers son ID
+  if (targetId) return <Navigate to={`/tracking/${targetId}`} replace />;
+
+  // État vide pour prestataire
+  if (isProvider) {
+    return (
+      <div style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        minHeight: '60vh', padding: '40px 20px', textAlign: 'center',
+      }}>
+        <div style={{ fontSize: '4rem', marginBottom: 20 }}>📍</div>
+        <h2 style={{ color: '#1F2937', fontSize: '1.5rem', fontWeight: 800, margin: '0 0 12px 0' }}>
+          Aucune mission active
+        </h2>
+        <p style={{ color: '#6B7280', fontSize: '0.95rem', maxWidth: 460, lineHeight: 1.6, margin: '0 0 28px 0' }}>
+          Vous n'avez aucune intervention assignée ou acceptée en cours pour le moment. Dès qu'un client effectue une réservation et que vous l'acceptez, le suivi GPS et les détails apparaîtront ici.
+        </p>
+        <button
+          onClick={() => navigate('/provider/dashboard')}
+          style={{
+            background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+            color: '#fff', border: 'none', padding: '14px 28px',
+            borderRadius: 12, fontWeight: 700, fontSize: '1rem',
+            cursor: 'pointer', boxShadow: '0 4px 14px rgba(5,150,105,0.35)',
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+          }}
+        >
+          📋 Voir mon tableau de bord & planning
+        </button>
+      </div>
+    );
+  }
+
+  // État vide pour client
+  return (
+    <div style={{
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      minHeight: '60vh', padding: '40px 20px', textAlign: 'center',
+    }}>
+      <div style={{ fontSize: '4rem', marginBottom: 20 }}>📍</div>
+      <h2 style={{ color: '#1F2937', fontSize: '1.5rem', fontWeight: 800, margin: '0 0 12px 0' }}>
+        Aucune réservation active
+      </h2>
+      <p style={{ color: '#6B7280', fontSize: '0.95rem', maxWidth: 420, lineHeight: 1.6, margin: '0 0 28px 0' }}>
+        Vous n'avez pas encore fait de demande d'intervention. Faites appel à l'un de nos artisans qualifiés pour suivre votre prestation en temps réel ici.
+      </p>
+      <button
+        onClick={() => navigate('/booking/new')}
+        style={{
+          background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+          color: '#fff', border: 'none', padding: '14px 28px',
+          borderRadius: 12, fontWeight: 700, fontSize: '1rem',
+          cursor: 'pointer', boxShadow: '0 4px 14px rgba(37,99,235,0.35)',
+          display: 'inline-flex', alignItems: 'center', gap: 8,
+        }}
+      >
+        ➕ Faire ma première demande
+      </button>
+    </div>
+  );
+};
+
+
+// Default mock users for demo / fallback
+const mockUsers: Record<string, User> = {
+  client: {
+    id: '101',
+    firstName: 'Sami',
+    lastName: 'Ben Amor',
+    name: 'Sami Ben Amor',
+    email: 'client@homecare.com',
+    phone: '+216 98 123 456',
+    role: 'client',
+    isVerified: true,
+    createdAt: '2025-01-15',
+  },
+  prestataire: {
+    id: '201',
+    firstName: 'Mohamed',
+    lastName: 'Trabelsi',
+    name: 'Mohamed Trabelsi',
+    email: 'pro@homecare.com',
+    phone: '+216 22 789 012',
+    role: 'prestataire',
+    isVerified: true,
+    createdAt: '2024-06-20',
+  },
+  admin: {
+    id: '1',
+    firstName: 'Admin',
+    lastName: 'HomeCare',
+    name: 'Admin HomeCare',
+    email: 'admin@homecare.com',
+    phone: '+216 70 000 001',
+    role: 'admin',
+    isVerified: true,
+    createdAt: '2024-01-01',
+  },
+};
 
 // Auth context
-interface AuthContextType {
-  user: User | null;
-  login: (role: string, customUser?: User) => void;
-  logout: () => void;
-}
-
-export const AuthContext = createContext<AuthContextType>({
-  user: null,
-  login: () => {},
-  logout: () => {},
-});
+import { AuthContext } from './context/AuthContext';
+export { AuthContext };
 
 // Public Layout helper (Navbar + Content + Footer)
 const PublicLayout: React.FC<{
@@ -101,9 +300,8 @@ export const App: React.FC = () => {
     }
   });
 
-  const login = (_role: string, customUser?: User) => {
-    if (!customUser) return; // No mock fallback - user must come from the real API
-    const user = customUser;
+  const login = (role: string, customUser?: User) => {
+    const user = customUser || mockUsers[role] || mockUsers.client;
     setCurrentUser(user);
     try {
       localStorage.setItem('homecare_active_user', JSON.stringify(user));
@@ -114,6 +312,7 @@ export const App: React.FC = () => {
     try {
       localStorage.removeItem('homecare_active_user');
       localStorage.removeItem('homecare_token');
+      sessionStorage.removeItem('homecare_login_risk');
     } catch {}
     setCurrentUser(null);
   };
@@ -121,8 +320,9 @@ export const App: React.FC = () => {
   return (
     <AuthContext.Provider value={{ user: currentUser, login, logout }}>
       <BrowserRouter>
+        <LoginRiskBanner />
         <Routes>
-          {/* ── PUBLIC ROUTES (Navbar & Footer) ───────────────── */}
+          {/* â”€â”€ PUBLIC ROUTES (Navbar & Footer) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/"
             element={
@@ -164,7 +364,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── MODULE 2: NEW BOOKING (Strictly in Client Space) ── */}
+          {/* â”€â”€ MODULE 2: NEW BOOKING (Strictly in Client Space) â”€â”€ */}
           <Route
             path="/booking/new"
             element={
@@ -182,7 +382,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── 1. ESPACE CLIENT (Theme Bleu) ─────────────────── */}
+          {/* â”€â”€ 1. ESPACE CLIENT (Theme Bleu) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/dashboard"
             element={
@@ -199,7 +399,7 @@ export const App: React.FC = () => {
             element={<Navigate to="/dashboard" replace />}
           />
 
-          {/* ── 2. ESPACE PRESTATAIRE (Theme Vert) ─────────────── */}
+          {/* â”€â”€ 2. ESPACE PRESTATAIRE (Theme Vert) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/provider/dashboard"
             element={
@@ -228,7 +428,7 @@ export const App: React.FC = () => {
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
-            path="/provider/tracking/:bookingId"
+            path="/provider/tracking/:interventionId"
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
@@ -236,7 +436,7 @@ export const App: React.FC = () => {
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
-            path="/provider/chat/:bookingId"
+            path="/provider/chat/:interventionId"
             element={<Navigate to="/provider/dashboard" replace />}
           />
           <Route
@@ -292,7 +492,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── 3. ESPACE ADMINISTRATEUR (Theme Violet) ───────── */}
+          {/* â”€â”€ 3. ESPACE ADMINISTRATEUR (Theme Violet) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route
             path="/admin"
             element={
@@ -346,7 +546,7 @@ export const App: React.FC = () => {
               !currentUser ? <Navigate to="/login" replace /> :
               currentUser.role !== 'admin' ? <Navigate to="/dashboard" replace /> :
               <AdminSpace user={currentUser}>
-                <AdminDashboard />
+                <TransactionsView />
               </AdminSpace>
             }
           />
@@ -388,10 +588,15 @@ export const App: React.FC = () => {
           />
           <Route
             path="/tracking"
-            element={<Navigate to="/tracking/HC-2026-8942" replace />}
+            element={
+              !currentUser ? <Navigate to="/login" replace /> :
+              <RoleAwareSpace user={currentUser}>
+                <TrackingRedirect />
+              </RoleAwareSpace>
+            }
           />
           <Route
-            path="/tracking/:bookingId"
+            path="/tracking/:interventionId"
             element={
               <RoleAwareSpace user={currentUser}>
                 <TrackingView />
@@ -400,10 +605,10 @@ export const App: React.FC = () => {
           />
           <Route
             path="/chat"
-            element={<Navigate to="/chat/HC-2026-8942" replace />}
+            element={<Navigate to="/chat/1" replace />}
           />
           <Route
-            path="/chat/:bookingId"
+            path="/chat/:interventionId"
             element={
               <RoleAwareSpace user={currentUser}>
                 <ChatView />
@@ -423,6 +628,14 @@ export const App: React.FC = () => {
             element={<Navigate to="/payment/HC-2026-8942" replace />}
           />
           <Route
+            path="/payment/success"
+            element={
+              <RoleAwareSpace user={currentUser}>
+                <PaymentSuccess />
+              </RoleAwareSpace>
+            }
+          />
+          <Route
             path="/payment/:bookingId"
             element={
               <RoleAwareSpace user={currentUser}>
@@ -432,8 +645,13 @@ export const App: React.FC = () => {
           />
           <Route
             path="/reviews"
-            element={<Navigate to="/review/HC-2026-8942" replace />}
+            element={
+              <RoleAwareSpace user={currentUser}>
+                <MyReviews />
+              </RoleAwareSpace>
+            }
           />
+
           <Route
             path="/review/:bookingId"
             element={
@@ -454,7 +672,7 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* ── FALLBACK ─────────────────────────────────────── */}
+          {/* â”€â”€ FALLBACK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
@@ -463,3 +681,6 @@ export const App: React.FC = () => {
 };
 
 export default App;
+
+
+

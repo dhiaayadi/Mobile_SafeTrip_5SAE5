@@ -9,6 +9,7 @@ export { NotificationCenter } from './notifications/NotificationCenter';
 // Module 5: Payment & Reviews
 export { PaymentView } from './payment/PaymentView';
 export { ReviewForm } from './reviews/ReviewForm';
+export { MyReviews } from './reviews/MyReviews';
 
 // Module 5: Admin & Analytics
 export { AdminDashboard } from './admin/AdminDashboard';

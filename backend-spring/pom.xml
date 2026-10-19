@@ -21,10 +21,21 @@
     </properties>
 
     <dependencies>
+        <!-- Spring Boot WebSocket & STOMP (Module 4 Suivi & Chat temps réel) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
         <!-- Spring Boot Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>28.3.0</version>
         </dependency>
 
         <!-- Spring Boot Data JPA -->
