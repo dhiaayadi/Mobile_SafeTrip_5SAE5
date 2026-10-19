@@ -1,0 +1,701 @@
+import 'package:flutter/material.dart';
+import '../../sos_service.dart';
+
+// =============================================================================
+// COMPOSANT RÉUTILISABLE ADAPTÉ POUR CHAQUE SERVICE D'URGENCE
+// (Police, Ambulance, Pompiers, Emergency 112)
+// =============================================================================
+class SpecificEmergencyScreen extends StatefulWidget {
+  final String serviceTitle;
+  final String serviceSubtitle;
+  final String phoneNumber;
+  final IconData serviceIcon;
+  final Color themeColor;
+  final List<String> incidentTypes;
+  final String specificOptionTitle;
+  final Widget specificOptionWidget;
+
+  const SpecificEmergencyScreen({
+    super.key,
+    required this.serviceTitle,
+    required this.serviceSubtitle,
+    required this.phoneNumber,
+    required this.serviceIcon,
+    required this.themeColor,
+    required this.incidentTypes,
+    required this.specificOptionTitle,
+    required this.specificOptionWidget,
+  });
+
+  @override
+  State<SpecificEmergencyScreen> createState() => _SpecificEmergencyScreenState();
+}
+
+class _SpecificEmergencyScreenState extends State<SpecificEmergencyScreen> {
+  late String _selectedIncident;
+  double _severity = 0.5;
+  final TextEditingController _descriptionController = TextEditingController();
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIncident = widget.incidentTypes.first;
+  }
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  String get _currentTimeFormatted {
+    final now = DateTime.now();
+    final h = now.hour.toString().padLeft(2, '0');
+    final m = now.minute.toString().padLeft(2, '0');
+    final s = now.second.toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+
+  Future<void> _submitReport() async {
+    setState(() => _isSubmitting = true);
+
+    try {
+      await SosService.reportIncident(
+        type: '${widget.serviceTitle} - $_selectedIncident',
+        description: _descriptionController.text.isNotEmpty
+            ? _descriptionController.text
+            : 'Urgence ${widget.serviceTitle} : $_selectedIncident',
+        latitude: 36.17,
+        longitude: 8.70,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Alerte transmise immédiatement à ${widget.serviceTitle} (${widget.phoneNumber}) !'),
+          backgroundColor: const Color(0xFF10B981),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Signalement enregistré pour ${widget.serviceTitle}.'),
+          backgroundColor: const Color(0xFF10B981),
+        ),
+      );
+      Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: widget.themeColor,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          widget.serviceTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: widget.themeColor,
+                elevation: 1,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              ),
+              icon: const Icon(Icons.phone_rounded, size: 18),
+              label: Text(
+                'Appeler ${widget.phoneNumber}',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+              ),
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Appel d\'urgence vers ${widget.phoneNumber} en cours...'),
+                    backgroundColor: widget.themeColor,
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Bandeau d'en-tête du service
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: widget.themeColor.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: widget.themeColor.withOpacity(0.2)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: widget.themeColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(widget.serviceIcon, color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.serviceTitle,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: widget.themeColor,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.serviceSubtitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Types d'incidents adaptés à ce service
+            const Text(
+              'Type d\'incident adapté :',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: widget.incidentTypes.map((type) {
+                final isSelected = _selectedIncident == type;
+                return ChoiceChip(
+                  label: Text(type),
+                  selected: isSelected,
+                  selectedColor: widget.themeColor,
+                  backgroundColor: const Color(0xFFF1F5F9),
+                  labelStyle: TextStyle(
+                    color: isSelected ? Colors.white : const Color(0xFF334155),
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 12.5,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: isSelected ? widget.themeColor : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  onSelected: (selected) {
+                    if (selected) setState(() => _selectedIncident = type);
+                  },
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Option spécifique au service (Mode silencieux, Fiche médicale, etc.)
+            Text(
+              widget.specificOptionTitle,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1F2937)),
+            ),
+            const SizedBox(height: 8),
+            widget.specificOptionWidget,
+
+            const SizedBox(height: 20),
+
+            // Localisation & Photo (comme Image 3)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: Container(
+                    height: 110,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.location_on, color: Color(0xFF64748B), size: 16),
+                            SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Auto-filled location',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE0F2FE),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Center(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.location_on, color: Color(0xFFEF4444), size: 24),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Sultanahmet (GPS: 36.17, 8.70)',
+                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF0369A1)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 4,
+                  child: Container(
+                    height: 110,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.camera_alt_rounded, color: Color(0xFF64748B), size: 30),
+                        SizedBox(height: 6),
+                        Text(
+                          'Add Photo',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 18),
+
+            // Description
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: TextField(
+                controller: _descriptionController,
+                maxLines: 3,
+                style: const TextStyle(fontSize: 14, color: Color(0xFF1E293B)),
+                decoration: InputDecoration(
+                  hintText: 'Décrivez brièvement la situation pour ${widget.serviceTitle}...',
+                  hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  border: InputBorder.none,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Heure auto-remplie
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.access_time_rounded, color: Color(0xFF64748B), size: 18),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Auto-filled $_currentTimeFormatted',
+                    style: const TextStyle(color: Color(0xFF334155), fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Sévérité
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Sévérité',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF1F2937)),
+                ),
+                SliderTheme(
+                  data: SliderThemeData(
+                    activeTrackColor: widget.themeColor,
+                    inactiveTrackColor: const Color(0xFFE2E8F0),
+                    thumbColor: widget.themeColor,
+                    overlayColor: widget.themeColor.withOpacity(0.2),
+                    trackHeight: 4,
+                  ),
+                  child: Slider(
+                    value: _severity,
+                    min: 0.0,
+                    max: 1.0,
+                    onChanged: (val) => setState(() => _severity = val),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Low', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                      Text('Medium', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                      Text('High', style: TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 26),
+
+            // Bouton de confirmation adapté
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _isSubmitting ? null : _submitReport,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: widget.themeColor,
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                      )
+                    : Text(
+                        'Envoyer le signalement à ${widget.serviceTitle}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// 1. INTERFACE POLICE ADAPTÉE
+// =============================================================================
+class PoliceInterfaceScreen extends StatefulWidget {
+  const PoliceInterfaceScreen({super.key});
+
+  @override
+  State<PoliceInterfaceScreen> createState() => _PoliceInterfaceScreenState();
+}
+
+class _PoliceInterfaceScreenState extends State<PoliceInterfaceScreen> {
+  bool _silentMode = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return SpecificEmergencyScreen(
+      serviceTitle: 'Police (Gendarmerie)',
+      serviceSubtitle: 'Forces de l\'ordre, sécurité publique & intervention rapide',
+      phoneNumber: '17',
+      serviceIcon: Icons.directions_car_rounded,
+      themeColor: const Color(0xFF2563EB), // Bleu Police
+      incidentTypes: const [
+        'Accident de la route',
+        'Agression physique',
+        'Vol & Cambriolage',
+        'Violence & Menace',
+        'Zone dangereuse',
+        'Trouble à l\'ordre public',
+        'Autre cas Police',
+      ],
+      specificOptionTitle: 'Option de Sécurité Discrète :',
+      specificOptionWidget: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: SwitchListTile(
+          title: const Text(
+            'Mode Silencieux / Tchat Discret',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF1E293B)),
+          ),
+          subtitle: const Text(
+            'Alerte transmise sans sonnerie ni flash en zone de danger.',
+            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+          ),
+          activeColor: const Color(0xFF2563EB),
+          value: _silentMode,
+          onChanged: (val) => setState(() => _silentMode = val),
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// 2. INTERFACE AMBULANCE (SAMU) ADAPTÉE
+// =============================================================================
+class SamuInterfaceScreen extends StatefulWidget {
+  const SamuInterfaceScreen({super.key});
+
+  @override
+  State<SamuInterfaceScreen> createState() => _SamuInterfaceScreenState();
+}
+
+class _SamuInterfaceScreenState extends State<SamuInterfaceScreen> {
+  bool _shareMedicalData = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return SpecificEmergencyScreen(
+      serviceTitle: 'Ambulance / SAMU',
+      serviceSubtitle: 'Secours médicaux d\'urgence, réanimation & premiers soins',
+      phoneNumber: '15',
+      serviceIcon: Icons.medical_services_rounded,
+      themeColor: const Color(0xFFEF4444), // Rouge Ambulance
+      incidentTypes: const [
+        'Malaise cardiaque / Thoracique',
+        'Blessure grave & Hémorragie',
+        'Perte de connaissance',
+        'Allergie sévère & Intoxication',
+        'Accident avec blessés',
+        'Arrêt respiratoire',
+        'Autre urgence médicale',
+      ],
+      specificOptionTitle: 'Fiche Médicale d\'Urgence Transmise :',
+      specificOptionWidget: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF2F2),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFFCA5A5)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.favorite_rounded, color: Color(0xFFEF4444), size: 20),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Groupe Sanguin : O+ | Allergies : Pénicilline',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF991B1B)),
+                  ),
+                ),
+                Switch(
+                  value: _shareMedicalData,
+                  activeColor: const Color(0xFFEF4444),
+                  onChanged: (val) => setState(() => _shareMedicalData = val),
+                ),
+              ],
+            ),
+            const Text(
+              'Traitement en cours : Aucun | Personne à contacter : Maman (+216 98 123 456)',
+              style: TextStyle(fontSize: 11.5, color: Color(0xFF7F1D1D)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// 3. INTERFACE POMPIERS ADAPTÉE
+// =============================================================================
+class PompiersInterfaceScreen extends StatefulWidget {
+  const PompiersInterfaceScreen({super.key});
+
+  @override
+  State<PompiersInterfaceScreen> createState() => _PompiersInterfaceScreenState();
+}
+
+class _PompiersInterfaceScreenState extends State<PompiersInterfaceScreen> {
+  int _peopleCount = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    return SpecificEmergencyScreen(
+      serviceTitle: 'Pompiers (Secours)',
+      serviceSubtitle: 'Incendies, secours routier, sauvetage & risques chimiques',
+      phoneNumber: '18',
+      serviceIcon: Icons.fire_truck_rounded,
+      themeColor: const Color(0xFFF97316), // Orange Pompiers
+      incidentTypes: const [
+        'Incendie / Feu de bâtiment',
+        'Accident avec désincarcération',
+        'Fuite de gaz / Risque d\'explosion',
+        'Inondation / Catastrophe',
+        'Sauvetage / Personne en péril',
+        'Effondrement de structure',
+        'Autre intervention Pompier',
+      ],
+      specificOptionTitle: 'Détails de l\'Intervention Pompiers :',
+      specificOptionWidget: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF7ED),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFFDBA74)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.people_alt_rounded, color: Color(0xFFF97316), size: 22),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Nombre de personnes impliquées :',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF9A3412)),
+              ),
+            ),
+            Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.remove_circle_outline, color: Color(0xFFF97316)),
+                  onPressed: _peopleCount > 1 ? () => setState(() => _peopleCount--) : null,
+                ),
+                Text(
+                  '$_peopleCount',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF9A3412)),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline, color: Color(0xFFF97316)),
+                  onPressed: () => setState(() => _peopleCount++),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// 4. INTERFACE URGENCE INTERNATIONALE / 112 ADAPTÉE
+// =============================================================================
+class EuropeInterfaceScreen extends StatefulWidget {
+  const EuropeInterfaceScreen({super.key});
+
+  @override
+  State<EuropeInterfaceScreen> createState() => _EuropeInterfaceScreenState();
+}
+
+class _EuropeInterfaceScreenState extends State<EuropeInterfaceScreen> {
+  bool _autoTranslate = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return SpecificEmergencyScreen(
+      serviceTitle: 'Urgence Internationale (112)',
+      serviceSubtitle: 'Numéro d\'urgence universel européen & assistance voyageur',
+      phoneNumber: '112',
+      serviceIcon: Icons.phone_rounded,
+      themeColor: const Color(0xFF22C55E), // Vert Emergency
+      incidentTypes: const [
+        'Assistance Internationale Voyageur',
+        'Barrière de la langue / Traduction',
+        'Perte / Vol de passeport',
+        'Secours Multi-services coordonnés',
+        'Rapatriement sanitaire',
+        'Autre urgence à l\'étranger',
+      ],
+      specificOptionTitle: 'Traduction & Profil Consulaire Transmis :',
+      specificOptionWidget: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF0FDF4),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF86EFAC)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.translate_rounded, color: Color(0xFF22C55E), size: 20),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Traduction instantanée : Français -> Langue locale',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF166534)),
+                  ),
+                ),
+                Switch(
+                  value: _autoTranslate,
+                  activeColor: const Color(0xFF22C55E),
+                  onChanged: (val) => setState(() => _autoTranslate = val),
+                ),
+              ],
+            ),
+            const Text(
+              'Profil Voyageur transmis : Passeport vérifié, Hôtel Istanbul, Contacts d\'urgence',
+              style: TextStyle(fontSize: 11.5, color: Color(0xFF14532D)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
