@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/module4_models.dart';
 import '../services/module4_api_service.dart';
+import '../services/weather_service.dart';
+import '../services/location_service.dart';
 import 'activity_detail_screen.dart';
 import 'preferences_screen.dart';
+import 'itinerary_planner_screen.dart';
 
 class RecommendationsScreen extends StatefulWidget {
   const RecommendationsScreen({super.key});
@@ -17,10 +20,63 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   bool _isLoading = true;
   bool _isRefreshing = false;
 
+  // Real-time Weather & GPS state
+  WeatherData? _liveWeather;
+  double? _userLatitude;
+  double? _userLongitude;
+  bool _isLoadingWeather = false;
+
   @override
   void initState() {
     super.initState();
     _loadData();
+    // Lazy: Weather and GPS are fetched on demand when user taps refresh or card
+  }
+
+  Future<void> _fetchLiveWeatherAndGps() async {
+    if (_isLoadingWeather) return;
+    setState(() => _isLoadingWeather = true);
+    try {
+      final position = await LocationService.getCurrentPosition();
+      final lat = position?.latitude ?? LocationService.defaultLatitude;
+      final lng = position?.longitude ?? LocationService.defaultLongitude;
+
+      final weather = await WeatherService.getWeather(
+        latitude: lat,
+        longitude: lng,
+        locationName: position != null ? 'Votre position' : 'Tunis (Défaut)',
+      );
+
+      if (mounted) {
+        setState(() {
+          _liveWeather = weather;
+          _userLatitude = position?.latitude;
+          _userLongitude = position?.longitude;
+          _isLoadingWeather = false;
+        });
+
+        // Contextual suggestions based on live weather & GPS
+        final triggerType = weather.isRain ? 'weather_rainy' : 'weather_sunny';
+        final weatherSuggs = await Module4ApiService.generateSuggestions(
+          triggerType,
+          triggerData: {
+            'latitude': lat,
+            'longitude': lng,
+            'temp': weather.temperature,
+            'condition': weather.condition,
+          },
+        );
+
+        if (mounted && weatherSuggs.isNotEmpty) {
+          setState(() {
+            _suggestions = weatherSuggs;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching weather/GPS: $e');
+      if (mounted) setState(() => _isLoadingWeather = false);
+    }
   }
 
   Future<void> _loadData() async {
@@ -74,7 +130,22 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
 
   Future<void> _triggerSuggestion(String type) async {
     try {
-      final newSuggs = await Module4ApiService.generateSuggestions(type);
+      Map<String, dynamic>? data;
+      if (_userLatitude != null && _userLongitude != null) {
+        data = {
+          'latitude': _userLatitude,
+          'longitude': _userLongitude,
+          'temp': _liveWeather?.temperature ?? 22.0,
+          'condition': _liveWeather?.condition ?? 'Normal',
+        };
+      } else if (_liveWeather != null) {
+        data = {
+          'temp': _liveWeather!.temperature,
+          'condition': _liveWeather!.condition,
+        };
+      }
+
+      final newSuggs = await Module4ApiService.generateSuggestions(type, triggerData: data);
       if (mounted) {
         setState(() {
           _suggestions = newSuggs;
@@ -194,6 +265,147 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
                     ),
                   ),
 
+                  const SizedBox(height: 16),
+
+                  // Day Planner Shortcut Card
+                  Card(
+                    elevation: 1,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ItineraryPlannerScreen()),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF22d3ee).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.route, color: Color(0xFF0284c7), size: 26),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: const [
+                                  Text(
+                                    'Planificateur de Journée Intelligent',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  ),
+                                  SizedBox(height: 3),
+                                  Text(
+                                    'Construisez votre planning heure par heure avec calcul des trajets.',
+                                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Real-Time Live Weather & GPS Card
+                  Card(
+                    elevation: 0,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: Colors.grey.shade200),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: _isLoadingWeather ? null : _fetchLiveWeatherAndGps,
+                      child: Padding(
+                        padding: const EdgeInsets.all(14.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              (_liveWeather?.isRain ?? false)
+                                  ? Icons.water_drop
+                                  : Icons.wb_sunny,
+                              color: (_liveWeather?.isRain ?? false)
+                                  ? Colors.blue
+                                  : Colors.amber.shade700,
+                              size: 28,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          _liveWeather != null
+                                              ? '${_liveWeather!.temperature.toStringAsFixed(1)}°C — ${_liveWeather!.condition}'
+                                              : 'Météo locale & GPS',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold, fontSize: 13),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (_liveWeather?.isRain ?? false) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: Colors.blue.shade100,
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: const Text('Pluie',
+                                              style: TextStyle(
+                                                  fontSize: 10,
+                                                  color: Colors.blue,
+                                                  fontWeight: FontWeight.bold)),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _liveWeather != null
+                                        ? (_userLatitude != null
+                                            ? '📍 GPS : ${_userLatitude!.toStringAsFixed(3)}, ${_userLongitude!.toStringAsFixed(3)}'
+                                            : '📍 GPS : Tunis (par défaut)')
+                                        : 'Touchez pour actualiser en direct',
+                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: _isLoadingWeather
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.refresh, size: 18),
+                              tooltip: 'Actualiser météo & GPS',
+                              onPressed: _isLoadingWeather ? null : _fetchLiveWeatherAndGps,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
                   const SizedBox(height: 20),
 
                   // Smart Contextual Suggestions
@@ -201,24 +413,41 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: const [
-                            Icon(Icons.bolt, color: Colors.orange, size: 20),
-                            SizedBox(width: 6),
-                            Text(
-                              'Real-Time Contextual Tips',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                          ],
+                        Expanded(
+                          child: Row(
+                            children: const [
+                              Icon(Icons.bolt, color: Colors.orange, size: 20),
+                              SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Suggestions Contextuelles',
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         PopupMenuButton<String>(
-                          icon: const Icon(Icons.filter_list, size: 18),
-                          tooltip: 'Simulate trigger',
+                          icon: const Icon(Icons.tune, size: 18),
+                          tooltip: 'Déclencheurs contextuels',
                           onSelected: _triggerSuggestion,
                           itemBuilder: (ctx) => [
-                            const PopupMenuItem(value: 'weather', child: Text('Weather trigger')),
-                            const PopupMenuItem(value: 'time', child: Text('Time of day trigger')),
-                            const PopupMenuItem(value: 'location', child: Text('Location trigger')),
+                            const PopupMenuItem(
+                                value: 'weather_rainy',
+                                child: Text('🌧️ Météo Pluvieuse (Intérieur)')),
+                            const PopupMenuItem(
+                                value: 'weather_sunny',
+                                child: Text('☀️ Météo Ensoleillée (Plein air)')),
+                            const PopupMenuItem(
+                                value: 'nearby',
+                                child: Text('📍 Lieux Proches (GPS)')),
+                            const PopupMenuItem(
+                                value: 'morning', child: Text('🌅 Matin')),
+                            const PopupMenuItem(
+                                value: 'evening', child: Text('🌆 Soirée')),
+                            const PopupMenuItem(
+                                value: 'weekend', child: Text('🎉 Weekend')),
                           ],
                         ),
                       ],

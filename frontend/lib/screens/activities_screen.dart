@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/module4_models.dart';
 import '../services/module4_api_service.dart';
 import 'activity_detail_screen.dart';
+import 'itinerary_planner_screen.dart';
 
 class ActivitiesScreen extends StatefulWidget {
   const ActivitiesScreen({super.key});
@@ -85,6 +86,18 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         foregroundColor: primaryColor,
+        actions: [
+          IconButton(
+            tooltip: 'Planifier ma journée',
+            icon: const Icon(Icons.route),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ItineraryPlannerScreen()),
+              );
+            },
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -199,6 +212,18 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                       ),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: primaryColor,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.auto_awesome),
+        label: const Text('Planifier ma journée', style: TextStyle(fontWeight: FontWeight.bold)),
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ItineraryPlannerScreen()),
+          );
+        },
       ),
     );
   }

@@ -361,3 +361,115 @@ class SuggestionModel {
     );
   }
 }
+
+/// Day planning step model
+class PlanStepModel {
+  final int stepNumber;
+  final String startTime;
+  final String endTime;
+  final String type; // departure, travel, activity, meal, return
+  final String title;
+  final String? description;
+  final String? activityId;
+  final String? category;
+  final String? location;
+  final String? imageUrl;
+  final double distanceKm;
+  final int durationMinutes;
+  final double? latitude;
+  final double? longitude;
+  final String? warning;
+  final String? openingTime;
+  final String? closingTime;
+
+  PlanStepModel({
+    required this.stepNumber,
+    required this.startTime,
+    required this.endTime,
+    required this.type,
+    required this.title,
+    this.description,
+    this.activityId,
+    this.category,
+    this.location,
+    this.imageUrl,
+    this.distanceKm = 0.0,
+    this.durationMinutes = 0,
+    this.latitude,
+    this.longitude,
+    this.warning,
+    this.openingTime,
+    this.closingTime,
+  });
+
+  factory PlanStepModel.fromJson(Map<String, dynamic> json) {
+    return PlanStepModel(
+      stepNumber: json['stepNumber'] ?? 0,
+      startTime: json['startTime'] ?? '',
+      endTime: json['endTime'] ?? '',
+      type: json['type'] ?? 'activity',
+      title: json['title'] ?? '',
+      description: json['description'],
+      activityId: json['activityId'],
+      category: json['category'],
+      location: json['location'],
+      imageUrl: json['imageUrl'],
+      distanceKm: (json['distanceKm'] ?? 0).toDouble(),
+      durationMinutes: json['durationMinutes'] ?? 0,
+      latitude: json['latitude']?.toDouble(),
+      longitude: json['longitude']?.toDouble(),
+      warning: json['warning'],
+      openingTime: json['openingTime'],
+      closingTime: json['closingTime'],
+    );
+  }
+}
+
+/// Full Day Plan response model
+class DayPlanModel {
+  final bool success;
+  final String message;
+  final String dayStartTime;
+  final String dayEndTime;
+  final int totalActivitiesPlanned;
+  final double totalDistanceKm;
+  final int totalDurationMinutes;
+  final int totalTravelMinutes;
+  final List<PlanStepModel> steps;
+  final List<String> warnings;
+  final List<String> excludedActivities;
+
+  DayPlanModel({
+    required this.success,
+    required this.message,
+    required this.dayStartTime,
+    required this.dayEndTime,
+    required this.totalActivitiesPlanned,
+    required this.totalDistanceKm,
+    required this.totalDurationMinutes,
+    required this.totalTravelMinutes,
+    required this.steps,
+    this.warnings = const [],
+    this.excludedActivities = const [],
+  });
+
+  factory DayPlanModel.fromJson(Map<String, dynamic> json) {
+    return DayPlanModel(
+      success: json['success'] == true,
+      message: json['message'] ?? '',
+      dayStartTime: json['dayStartTime'] ?? '',
+      dayEndTime: json['dayEndTime'] ?? '',
+      totalActivitiesPlanned: json['totalActivitiesPlanned'] ?? 0,
+      totalDistanceKm: (json['totalDistanceKm'] ?? 0).toDouble(),
+      totalDurationMinutes: json['totalDurationMinutes'] ?? 0,
+      totalTravelMinutes: json['totalTravelMinutes'] ?? 0,
+      steps: (json['steps'] as List? ?? [])
+          .map((s) => PlanStepModel.fromJson(s))
+          .toList(),
+      warnings: (json['warnings'] as List? ?? []).cast<String>(),
+      excludedActivities:
+          (json['excludedActivities'] as List? ?? []).cast<String>(),
+    );
+  }
+}
+

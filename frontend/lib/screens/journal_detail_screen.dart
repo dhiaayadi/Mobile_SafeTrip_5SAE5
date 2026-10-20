@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/module4_models.dart';
 import '../services/module4_api_service.dart';
+import '../services/storage_service.dart';
 
 class JournalDetailScreen extends StatefulWidget {
   final TravelJournalModel journal;
@@ -60,6 +62,8 @@ class _JournalDetailScreenState extends State<JournalDetailScreen> {
     final locController = TextEditingController(text: _journal.destination ?? '');
     final photoController = TextEditingController();
     String selectedMood = 'happy';
+    bool isUploadingImage = false;
+    String? uploadedImageUrl;
 
     showDialog(
       context: context,
@@ -70,6 +74,7 @@ class _JournalDetailScreenState extends State<JournalDetailScreen> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
                   controller: titleController,
@@ -100,12 +105,142 @@ class _JournalDetailScreenState extends State<JournalDetailScreen> {
                   controller: locController,
                   decoration: const InputDecoration(labelText: 'Location / Spot'),
                 ),
+                const SizedBox(height: 14),
+
+                // Image Upload via Firebase Storage
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Photo du souvenir',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      if (isUploadingImage) ...[
+                        const LinearProgressIndicator(),
+                        const SizedBox(height: 8),
+                        const Center(
+                          child: Text(
+                            'Upload vers Firebase Storage en cours...',
+                            style: TextStyle(fontSize: 12, color: Colors.blue),
+                          ),
+                        ),
+                      ] else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  setDialogState(() => isUploadingImage = true);
+                                  final result = await StorageService.pickAndUploadImage(
+                                    source: ImageSource.gallery,
+                                    folder: 'memories',
+                                  );
+                                  setDialogState(() {
+                                    isUploadingImage = false;
+                                    if (result.success && result.downloadUrl != null) {
+                                      uploadedImageUrl = result.downloadUrl;
+                                      photoController.text = result.downloadUrl!;
+                                    }
+                                  });
+                                  if (!result.success && result.errorMessage != null) {
+                                    messenger.showSnackBar(
+                                      SnackBar(content: Text(result.errorMessage!)),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.photo_library, size: 18),
+                                label: const Text('Galerie', style: TextStyle(fontSize: 12)),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  setDialogState(() => isUploadingImage = true);
+                                  final result = await StorageService.pickAndUploadImage(
+                                    source: ImageSource.camera,
+                                    folder: 'memories',
+                                  );
+                                  setDialogState(() {
+                                    isUploadingImage = false;
+                                    if (result.success && result.downloadUrl != null) {
+                                      uploadedImageUrl = result.downloadUrl;
+                                      photoController.text = result.downloadUrl!;
+                                    }
+                                  });
+                                  if (!result.success && result.errorMessage != null) {
+                                    messenger.showSnackBar(
+                                      SnackBar(content: Text(result.errorMessage!)),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.camera_alt, size: 18),
+                                label: const Text('Caméra', style: TextStyle(fontSize: 12)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (uploadedImageUrl != null || photoController.text.trim().isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Stack(
+                            children: [
+                              Image.network(
+                                uploadedImageUrl ?? photoController.text.trim(),
+                                height: 120,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                errorBuilder: (ctx, error, stackTrace) => Container(
+                                  height: 60,
+                                  color: Colors.grey.shade200,
+                                  alignment: Alignment.center,
+                                  child: const Text('Aperçu indisponible', style: TextStyle(fontSize: 12)),
+                                ),
+                              ),
+                              Positioned(
+                                top: 4,
+                                right: 4,
+                                child: CircleAvatar(
+                                  radius: 14,
+                                  backgroundColor: Colors.black54,
+                                  child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(Icons.close, size: 16, color: Colors.white),
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        uploadedImageUrl = null;
+                                        photoController.clear();
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: photoController,
                   decoration: const InputDecoration(
-                    labelText: 'Photo URL (optional)',
+                    labelText: 'Ou URL personnalisée (optionnel)',
                     hintText: 'https://...',
+                    isDense: true,
                   ),
                 ),
                 const SizedBox(height: 12),

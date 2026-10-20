@@ -21,28 +21,37 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _startSplashSequence() async {
-    // 1. Trigger glow at 1.8s
+    // Glow animation at 1.8s (always fires, independent of auth)
     Future.delayed(const Duration(milliseconds: 1800), () {
       if (mounted) setState(() => _animateGlow = true);
     });
 
-    // 2. Check auth during splash
-    final authResult = await ApiService.checkAuth();
+    // Run auth check AND minimum splash duration in parallel.
+    // Navigation waits for BOTH to complete (whichever takes longer).
+    Map<String, dynamic> authResult;
+    try {
+      final results = await Future.wait([
+        ApiService.checkAuth(),
+        Future.delayed(const Duration(milliseconds: 3000)),
+      ]);
+      authResult = results[0] as Map<String, dynamic>;
+    } catch (_) {
+      // Any unexpected error → send to Login, never block on splash.
+      await Future.delayed(const Duration(milliseconds: 3000));
+      authResult = {'authenticated': false};
+    }
 
-    // 3. Wait until 3.5s total splash time, then fade out
-    Future.delayed(const Duration(milliseconds: 3000), () {
-      if (mounted) setState(() => _opacity = 0.0);
-    });
+    // Fade out then navigate
+    if (mounted) setState(() => _opacity = 0.0);
+    await Future.delayed(const Duration(milliseconds: 500));
 
-    Future.delayed(const Duration(milliseconds: 3500), () {
-      if (mounted) {
-        if (authResult['authenticated'] == true) {
-          Navigator.of(context).pushReplacementNamed('/dashboard');
-        } else {
-          Navigator.of(context).pushReplacementNamed('/login');
-        }
+    if (mounted) {
+      if (authResult['authenticated'] == true) {
+        Navigator.of(context).pushReplacementNamed('/dashboard');
+      } else {
+        Navigator.of(context).pushReplacementNamed('/login');
       }
-    });
+    }
   }
 
   @override

@@ -104,4 +104,56 @@ class Module4Tests {
         travelJournalService.deleteJournal(created.getId(), testUserId);
         assertTrue(travelJournalService.getJournals(testUserId).isEmpty());
     }
+
+    @Autowired
+    private com.safetrip.module4.service.ItineraryPlannerService itineraryPlannerService;
+
+    @Autowired
+    private com.safetrip.module4.service.SuggestionService suggestionService;
+
+    @Test
+    void testIntelligentItineraryPlanning() {
+        List<Activity> activities = activityService.getAllActivities();
+        assertFalse(activities.isEmpty());
+
+        List<String> selectedIds = activities.stream().limit(3).map(Activity::getId).toList();
+
+        com.safetrip.module4.dto.PlanRequest request = com.safetrip.module4.dto.PlanRequest.builder()
+                .activityIds(selectedIds)
+                .startTime("09:00")
+                .endTime("18:00")
+                .startLocationName("Hôtel Tunis")
+                .startLatitude(36.8065)
+                .startLongitude(10.1815)
+                .transportMode("car")
+                .build();
+
+        com.safetrip.module4.dto.DayPlanResponse plan = itineraryPlannerService.generatePlan(request);
+        assertNotNull(plan);
+        assertTrue(plan.isSuccess());
+        assertEquals("09:00", plan.getDayStartTime());
+        assertNotNull(plan.getDayEndTime());
+        assertFalse(plan.getSteps().isEmpty());
+        assertTrue(plan.getTotalActivitiesPlanned() > 0);
+        assertTrue(plan.getTotalDistanceKm() >= 0);
+    }
+
+    @Test
+    void testSuggestionsWithGpsAndWeatherContext() {
+        String testUserId = "test-user-gps-weather";
+        String triggerData = "{\"latitude\":36.8065,\"longitude\":10.1815,\"temp\":24.5,\"condition\":\"Ensoleillé\"}";
+
+        List<com.safetrip.module4.entity.Suggestion> suggestions = suggestionService.generateSuggestions(
+                testUserId, "nearby", triggerData);
+        assertNotNull(suggestions);
+        assertFalse(suggestions.isEmpty());
+
+        // Weather rainy trigger
+        String rainyData = "{\"temp\":16.0,\"condition\":\"Pluie modérée\"}";
+        List<com.safetrip.module4.entity.Suggestion> rainySuggestions = suggestionService.generateSuggestions(
+                testUserId, "weather_rainy", rainyData);
+        assertNotNull(rainySuggestions);
+        assertFalse(rainySuggestions.isEmpty());
+        assertTrue(rainySuggestions.get(0).getMessage().contains("16°C") || rainySuggestions.get(0).getMessage().contains("Pluvieux") || rainySuggestions.get(0).getMessage().contains("pluvieux"));
+    }
 }

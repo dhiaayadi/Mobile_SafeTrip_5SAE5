@@ -5,11 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Adresse IP de l'ordinateur sur le réseau Wi-Fi local (pour tester sur téléphone)
+  // For Android Emulator: 10.0.2.2 maps to the host machine's localhost
   static String get baseUrl {
     if (kIsWeb) {
       return 'http://localhost:3000/api/auth';
     }
-    return 'http://192.168.1.14:3000/api/auth';
+    return 'http://10.0.2.2:3000/api/auth';
   } 
 
   static Future<String?> getToken() async {
@@ -75,11 +76,25 @@ class ApiService {
     final token = await getToken();
     if (token == null) return {'authenticated': false};
 
-    final response = await http.get(
-      Uri.parse('$baseUrl/check'),
-      headers: _headers(token),
-    );
-    return jsonDecode(response.body);
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/check'),
+        headers: _headers(token),
+      ).timeout(const Duration(seconds: 5));
+      final result = jsonDecode(response.body);
+      // If the server says token is invalid/expired, clear it immediately
+      // so it is never reused on the next launch.
+      if (result['authenticated'] != true) {
+        await clearToken();
+      }
+      return result;
+    } catch (e) {
+      // Network error / timeout: treat as unauthenticated so the
+      // splash screen is never blocked when the backend is unreachable.
+      // Do NOT clear the token here — backend may just be temporarily down;
+      // the user may still be legitimately logged in.
+      return {'authenticated': false};
+    }
   }
 
   static Future<Map<String, dynamic>> getMe() async {

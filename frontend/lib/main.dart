@@ -11,6 +11,8 @@ import 'screens/recommendations_screen.dart';
 import 'screens/travel_journals_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/preferences_screen.dart';
+import 'screens/itinerary_planner_screen.dart';
+import 'modules/exploration/screens/search_places_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,6 +81,8 @@ class SafeTripApp extends StatelessWidget {
         '/journals': (context) => const TravelJournalsScreen(),
         '/favorites': (context) => const FavoritesScreen(),
         '/preferences': (context) => const PreferencesScreen(),
+        '/itinerary': (context) => const ItineraryPlannerScreen(),
+        '/exploration': (context) => const SearchPlacesScreen(),
       },
       debugShowCheckedModeBanner: false,
     );

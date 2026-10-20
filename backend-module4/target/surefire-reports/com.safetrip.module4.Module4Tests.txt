@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.safetrip.module4.Module4Tests
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 27.35 s -- in com.safetrip.module4.Module4Tests

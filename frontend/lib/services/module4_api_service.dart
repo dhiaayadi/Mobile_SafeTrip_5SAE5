@@ -7,11 +7,12 @@ import '../models/module4_models.dart';
 /// API service for Module 4 (Spring Boot backend on port 8080).
 /// Uses the same JWT token from the existing Node.js auth system.
 class Module4ApiService {
+  // For Android Emulator: 10.0.2.2 maps to the host machine's localhost
   static String get baseUrl {
     if (kIsWeb) {
       return 'http://localhost:8080/api/module4';
     }
-    return 'http://192.168.1.14:8080/api/module4';
+    return 'http://10.0.2.2:8080/api/module4';
   }
 
   static Future<Map<String, String>> _authHeaders() async {
@@ -357,11 +358,17 @@ class Module4ApiService {
     return [];
   }
 
-  static Future<List<SuggestionModel>> generateSuggestions(String triggerType) async {
+  static Future<List<SuggestionModel>> generateSuggestions(
+    String triggerType, {
+    Map<String, dynamic>? triggerData,
+  }) async {
     final response = await http.post(
       Uri.parse('$baseUrl/suggestions/generate'),
       headers: await _authHeaders(),
-      body: jsonEncode({'triggerType': triggerType}),
+      body: jsonEncode({
+        'triggerType': triggerType,
+        if (triggerData != null) 'triggerData': jsonEncode(triggerData),
+      }),
     );
     final data = jsonDecode(response.body);
     if (data['success'] == true) {
@@ -380,4 +387,39 @@ class Module4ApiService {
     final data = jsonDecode(response.body);
     return data['success'] == true;
   }
+
+  // ============================================
+  // ITINERARY / INTELLIGENT DAY PLANNER
+  // ============================================
+  static Future<DayPlanModel?> generateItineraryPlan({
+    required List<String> activityIds,
+    String startTime = '09:00',
+    String? endTime,
+    String startLocationName = 'Hôtel',
+    double? startLatitude,
+    double? startLongitude,
+    String transportMode = 'car',
+  }) async {
+    final Map<String, dynamic> body = {
+      'activityIds': activityIds,
+      'startTime': startTime,
+      'startLocationName': startLocationName,
+      'transportMode': transportMode,
+    };
+    if (endTime != null && endTime.isNotEmpty) body['endTime'] = endTime;
+    if (startLatitude != null) body['startLatitude'] = startLatitude;
+    if (startLongitude != null) body['startLongitude'] = startLongitude;
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/itinerary/plan'),
+      headers: await _authHeaders(),
+      body: jsonEncode(body),
+    );
+    final data = jsonDecode(response.body);
+    if (data['success'] == true) {
+      return DayPlanModel.fromJson(data);
+    }
+    return null;
+  }
 }
+

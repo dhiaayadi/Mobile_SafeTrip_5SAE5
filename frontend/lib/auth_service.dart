@@ -9,11 +9,12 @@ class AuthService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
   static final GoogleSignIn _googleSignIn = GoogleSignIn();
 
+  // For Android Emulator: 10.0.2.2 maps to the host machine's localhost
   static String get baseUrl {
     if (kIsWeb) {
       return 'http://localhost:3000/api/auth';
     }
-    return 'http://192.168.1.14:3000/api/auth';
+    return 'http://10.0.2.2:3000/api/auth';
   }
 
   static Future<Map<String, dynamic>> signInWithGoogle() async {
