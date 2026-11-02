@@ -1,9 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:android_intent_plus/android_intent.dart';
+import '../../../../services/location_service.dart';
 import '../models/place.dart';
 import '../models/review.dart';
 import '../services/place_service.dart';
 import 'add_review_screen.dart';
 import 'edit_place_screen.dart';
+import 'map_screen.dart';
+import 'navigation_screen.dart';
+import 'route_preview_screen.dart';
 
 /// Écran complet de détail d'un lieu avec consultation, modification, suppression et ajout d'avis
 class PlaceDetailScreen extends StatefulWidget {
@@ -20,12 +29,51 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   late Place _currentPlace;
   List<Review> _reviews = [];
   bool _isLoadingReviews = true;
+  double? _liveDistanceKm;
+  StreamSubscription<Position>? _gpsSubscription;
 
   @override
   void initState() {
     super.initState();
     _currentPlace = widget.place;
+    _liveDistanceKm = widget.place.distance > 0 ? widget.place.distance : null;
     _loadReviews();
+    _initLiveLocation();
+  }
+
+  @override
+  void dispose() {
+    _gpsSubscription?.cancel();
+    super.dispose();
+  }
+
+  /// Récupère la position en direct et s'abonne aux mouvements
+  Future<void> _initLiveLocation() async {
+    final pos = await LocationService.getCurrentPosition();
+    if (pos != null && mounted) {
+      _recalculateDistance(pos.latitude, pos.longitude);
+    }
+
+    _gpsSubscription = LocationService.getPositionStream(
+      accuracy: LocationAccuracy.medium,
+      distanceFilter: 10,
+    ).listen((newPos) {
+      if (mounted) {
+        _recalculateDistance(newPos.latitude, newPos.longitude);
+      }
+    });
+  }
+
+  void _recalculateDistance(double userLat, double userLng) {
+    final d = LocationService.getDistanceKm(
+      userLat,
+      userLng,
+      _currentPlace.latitude,
+      _currentPlace.longitude,
+    );
+    setState(() {
+      _liveDistanceKm = double.parse(d.toStringAsFixed(2));
+    });
   }
 
   Future<void> _loadReviews() async {
@@ -44,7 +92,8 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
             rating: _currentPlace.rating,
             safetyLevel: 'tres_sur',
             visitDate: DateTime.now().subtract(const Duration(days: 3)),
-            comment: 'Endroit très accueillant et rassurant pour les voyageurs. Personnel parlant anglais et quartier sécurisé même en soirée.',
+            comment:
+                'Endroit très accueillant et rassurant pour les voyageurs. Personnel parlant anglais et quartier sécurisé même en soirée.',
             recommends: true,
             createdAt: DateTime.now().subtract(const Duration(days: 3)),
           ),
@@ -80,11 +129,13 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
           children: const [
             Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
             SizedBox(width: 8),
-            Expanded(child: Text('Supprimer ce lieu ?', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+            Expanded(
+                child: Text('Supprimer ce lieu ?',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
           ],
         ),
         content: Text(
-          'Voulez-vous supprimer définitivement "${_currentPlace.name}" de la base de données safetrip.db ?\n\nCette action est irréversible.',
+          'Voulez-vous supprimer définitivement "${_currentPlace.name}" ?\n\nCette action est irréversible.',
           style: const TextStyle(height: 1.4, fontSize: 13),
         ),
         actions: [
@@ -112,15 +163,15 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Lieu "${_currentPlace.name}" supprimé de safetrip.db !'),
+            content: Text('Lieu "${_currentPlace.name}" supprimé !'),
             backgroundColor: Colors.teal,
           ),
         );
-        Navigator.pop(context, true); // Fermer la page et notifier le rafraîchissement
+        Navigator.pop(context, true);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Erreur lors de la suppression sur le backend Spring Boot.'),
+            content: Text('Erreur lors de la suppression sur le backend.'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -145,11 +196,40 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
     }
   }
 
+  /// Ouvre la prévisualisation de l'itinéraire GPS complet (liste des étapes)
+  void _openMapWithRoute() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => RoutePreviewScreen(place: _currentPlace),
+      ),
+    );
+  }
+
+  /// Ouvre l'écran de guidage vocal GPS réel (turn-by-turn en français)
+  Future<void> _openGoogleMapsNavigation() async {
+    final userPos = await LocationService.getCurrentPosition();
+    if (!mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NavigationScreen(
+          place: _currentPlace,
+          initialPosition: userPos != null
+              ? LatLng(userPos.latitude, userPos.longitude)
+              : null,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_currentPlace.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: Text(_currentPlace.name,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.pop(context, true),
@@ -188,7 +268,8 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                       color: Colors.teal.shade50,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.place_rounded, color: Colors.teal, size: 30),
+                    child:
+                        const Icon(Icons.place_rounded, color: Colors.teal, size: 30),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -205,7 +286,8 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                         ),
                         Text(
                           _currentPlace.name,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -215,17 +297,20 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.star_rounded, color: Colors.amber, size: 20),
+                          const Icon(Icons.star_rounded,
+                              color: Colors.amber, size: 20),
                           const SizedBox(width: 2),
                           Text(
                             _currentPlace.rating.toStringAsFixed(1),
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                         ],
                       ),
                       Text(
                         '${_currentPlace.reviewsCount + _reviews.length - 1} avis',
-                        style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
+                        style: TextStyle(
+                            color: Colors.grey.shade500, fontSize: 11),
                       ),
                     ],
                   ),
@@ -235,7 +320,8 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
             const SizedBox(height: 20),
 
             // Description
-            if (_currentPlace.description != null && _currentPlace.description!.isNotEmpty) ...[
+            if (_currentPlace.description != null &&
+                _currentPlace.description!.isNotEmpty) ...[
               const Text(
                 'À propos',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -251,7 +337,8 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                 ),
                 child: Text(
                   _currentPlace.description!,
-                  style: TextStyle(color: Colors.grey.shade800, fontSize: 14, height: 1.4),
+                  style: TextStyle(
+                      color: Colors.grey.shade800, fontSize: 14, height: 1.4),
                 ),
               ),
               const SizedBox(height: 20),
@@ -273,61 +360,94 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
               child: Column(
                 children: [
                   _infoItem(Icons.pin_drop_rounded, 'Adresse', _currentPlace.address),
-                  const Divider(height: 16),
-                  _infoItem(Icons.near_me_rounded, 'Distance', '${_currentPlace.distance} km (~${(_currentPlace.distance * 12).round()} min à pied)'),
-                  if (_currentPlace.openingHours != null && _currentPlace.openingHours!.isNotEmpty) ...[
+                  if (_liveDistanceKm != null && _liveDistanceKm! > 0) ...[
                     const Divider(height: 16),
-                    _infoItem(Icons.access_time_rounded, 'Horaires', _currentPlace.openingHours!),
+                    _infoItem(
+                      Icons.near_me_rounded,
+                      'Distance & Temps estimé',
+                      '${_liveDistanceKm!.toStringAsFixed(2)} km\n⏳ ${LocationService.formatEstimatedTime(_liveDistanceKm!)}',
+                    ),
                   ],
-                  if (_currentPlace.phoneNumber != null && _currentPlace.phoneNumber!.isNotEmpty) ...[
+                  if (_currentPlace.openingHours != null &&
+                      _currentPlace.openingHours!.isNotEmpty) ...[
                     const Divider(height: 16),
-                    _infoItem(Icons.phone_rounded, 'Téléphone', _currentPlace.phoneNumber!),
+                    _infoItem(Icons.access_time_rounded, 'Horaires',
+                        _currentPlace.openingHours!),
+                  ],
+                  if (_currentPlace.phoneNumber != null &&
+                      _currentPlace.phoneNumber!.isNotEmpty) ...[
+                    const Divider(height: 16),
+                    _infoItem(Icons.phone_rounded, 'Téléphone',
+                        _currentPlace.phoneNumber!),
                   ],
                   const Divider(height: 16),
-                  _infoItem(Icons.gps_fixed_rounded, 'GPS', '${_currentPlace.latitude}, ${_currentPlace.longitude}'),
+                  _infoItem(
+                    Icons.gps_fixed_rounded,
+                    'Coordonnées GPS',
+                    '${_currentPlace.latitude.toStringAsFixed(5)}, ${_currentPlace.longitude.toStringAsFixed(5)}',
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
 
-            // Boutons d'Action (Itinéraire + Laisser un avis)
+            // Boutons d'Action
             Row(
               children: [
+                // Bouton 🧭 Itinéraire
                 Expanded(
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.teal,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
-                    icon: const Icon(Icons.directions_rounded),
-                    label: const Text('Itinéraire', style: TextStyle(fontWeight: FontWeight.bold)),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Navigation vers ${_currentPlace.name} lancée !'),
-                          backgroundColor: Colors.teal,
-                        ),
-                      );
-                    },
+                    icon: const Icon(Icons.alt_route_rounded),
+                    label: const Text('🧭 Itinéraire',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    onPressed: _openMapWithRoute,
                   ),
                 ),
                 const SizedBox(width: 12),
+                // Bouton Démarrer (Navigation réelle)
                 Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.teal,
-                      side: const BorderSide(color: Colors.teal, width: 1.5),
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF046A52), // Vert navigation
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                      elevation: 2,
                     ),
-                    icon: const Icon(Icons.rate_review_rounded),
-                    label: const Text('Donner mon avis', style: TextStyle(fontWeight: FontWeight.bold)),
-                    onPressed: _openAddReviewScreen, // Navigation vers le Formulaire
+                    icon: const Icon(Icons.navigation_rounded),
+                    label: const Text('Démarrer',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    onPressed: _openGoogleMapsNavigation,
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            // TODO (collègue) : Connecter ce bouton à l'écran d'ajout d'avis
+            // Appeler _openAddReviewScreen() dans onPressed lorsque l'implémentation est prête
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.teal,
+                  side: const BorderSide(color: Colors.teal, width: 1.5),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.rate_review_rounded),
+                label: const Text('Donner mon avis',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                onPressed: null, // À implémenter par le collègue
+              ),
             ),
             const SizedBox(height: 28),
 
@@ -337,7 +457,8 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
               children: [
                 Text(
                   'Avis & Sécurité (${_reviews.length})',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 TextButton.icon(
                   onPressed: _openAddReviewScreen,
@@ -349,83 +470,99 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
             const SizedBox(height: 8),
 
             _isLoadingReviews
-                ? const Center(child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ))
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ))
                 : ListView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _reviews.length,
-              itemBuilder: (context, index) {
-                final rev = _reviews[index];
-                return Card(
-                  elevation: 0,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 14,
-                              backgroundColor: Colors.teal.shade100,
-                              child: Text(
-                                rev.authorName.isNotEmpty ? rev.authorName[0].toUpperCase() : 'V',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.teal),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _reviews.length,
+                    itemBuilder: (context, index) {
+                      final rev = _reviews[index];
+                      return Card(
+                        elevation: 0,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.grey.shade200),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 14,
+                                    backgroundColor: Colors.teal.shade100,
+                                    child: Text(
+                                      rev.authorName.isNotEmpty
+                                          ? rev.authorName[0].toUpperCase()
+                                          : 'V',
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.teal),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    rev.authorName,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13),
+                                  ),
+                                  const Spacer(),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.star_rounded,
+                                          size: 16, color: Colors.amber),
+                                      Text(
+                                        rev.rating.toStringAsFixed(1),
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              rev.authorName,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            const Spacer(),
-                            Row(
-                              children: [
-                                const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
-                                Text(
-                                  rev.rating.toStringAsFixed(1),
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              const SizedBox(height: 8),
+                              // Badge de sécurité SafeTrip
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.blueGrey.shade50,
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        // Badge de sécurité SafeTrip
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.blueGrey.shade50,
-                            borderRadius: BorderRadius.circular(6),
+                                child: Text(
+                                  rev.safetyLevel == 'tres_sur'
+                                      ? '🛡️ Sécurité : Très sûr'
+                                      : rev.safetyLevel == 'modere'
+                                          ? '👌 Sécurité : Normale'
+                                          : '⚠️ Sécurité : Vigilance requise la nuit',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.blueGrey.shade800,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                rev.comment,
+                                style: TextStyle(
+                                    fontSize: 13, color: Colors.grey.shade800),
+                              ),
+                            ],
                           ),
-                          child: Text(
-                            rev.safetyLevel == 'tres_sur'
-                                ? '🛡️ Sécurité : Très sûr'
-                                : rev.safetyLevel == 'modere'
-                                    ? '👌 Sécurité : Normale'
-                                    : '⚠️ Sécurité : Vigilance requise la nuit',
-                            style: TextStyle(fontSize: 11, color: Colors.blueGrey.shade800, fontWeight: FontWeight.w600),
-                          ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          rev.comment,
-                          style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ],
         ),
       ),
@@ -442,8 +579,11 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-              Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(label,
+                  style: const TextStyle(color: Colors.grey, fontSize: 11)),
+              Text(value,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 13)),
             ],
           ),
         ),

@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../models/place.dart';
 import '../services/place_service.dart';
 import '../widgets/place_card.dart';
+import '../../../services/location_service.dart';
 import 'place_detail_screen.dart';
 import 'edit_place_screen.dart';
+import 'map_screen.dart';
 
 class SearchPlacesScreen extends StatefulWidget {
   const SearchPlacesScreen({super.key});
@@ -44,30 +48,86 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
   String _selectedCategory = 'all';
   String _sortBy = 'distance'; // 'distance' ou 'rating'
   bool _isLoading = false;
-  bool _isGridView = false; // Bascule entre ListView et GridView (Exigence 2)
+  bool _isGridView = false; // Bascule entre ListView et GridView
   List<Place> _places = [];
+
+  // Position GPS réelle du voyageur
+  double? _userLat;
+  double? _userLng;
+  bool _gpsReady = false;
+  StreamSubscription<Position>? _positionSubscription;
 
   @override
   void initState() {
     super.initState();
-    _loadPlaces();
+    _initGpsAndLoad();
+    _listenToLiveGps();
   }
 
   @override
   void dispose() {
+    _positionSubscription?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadPlaces() async {
+  /// Écoute en direct les changements de position GPS
+  /// Recalcule automatiquement les distances et temps d'arrivée à chaque déplacement !
+  void _listenToLiveGps() {
+    _positionSubscription = LocationService.getPositionStream(
+      accuracy: LocationAccuracy.medium,
+      distanceFilter: 0, // Réagit instantanément à chaque clic dans l'émulateur
+    ).listen((pos) {
+      if (!mounted) return;
+      debugPrint('📍 GPS Auto-Update Émulateur: ${pos.latitude}, ${pos.longitude}');
+      setState(() {
+        _userLat = pos.latitude;
+        _userLng = pos.longitude;
+        _gpsReady = true;
+      });
+      _loadPlaces(silent: true);
+    }, onError: (err) {
+      debugPrint('Stream GPS error: $err');
+    });
+  }
+
+  /// Initialise le GPS du voyageur puis charge les lieux avec distances réelles
+  Future<void> _initGpsAndLoad() async {
     setState(() => _isLoading = true);
+
+    final position = await LocationService.getCurrentPosition(
+      timeLimit: const Duration(seconds: 5),
+    );
+
+    if (position != null && mounted) {
+      setState(() {
+        _userLat = position.latitude;
+        _userLng = position.longitude;
+        _gpsReady = true;
+      });
+    } else if (mounted) {
+      // Fallback : centre de Tunis
+      setState(() {
+        _userLat = LocationService.defaultLatitude;
+        _userLng = LocationService.defaultLongitude;
+        _gpsReady = false;
+      });
+    }
+
+    await _loadPlaces();
+  }
+
+  Future<void> _loadPlaces({bool silent = false}) async {
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
 
     try {
       final results = await _placeService.searchPlaces(
         query: _searchController.text,
         categoryType: _selectedCategory,
-        latitude: 41.0082,
-        longitude: 28.9784,
+        latitude: _userLat,
+        longitude: _userLng,
       );
 
       // Tri local
@@ -77,16 +137,18 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
         results.sort((a, b) => b.rating.compareTo(a.rating));
       }
 
-      setState(() {
-        _places = results;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _places = results;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // Navigation vers la page détail du lieu avec passage d'arguments (Exigence 5 Navigation)
+  // Navigation vers la page détail du lieu
   void _navigateToDetail(Place place) async {
     final result = await Navigator.push(
       context,
@@ -97,6 +159,16 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
     if (result == true) {
       _loadPlaces();
     }
+  }
+
+  /// Ouvre la carte interactive avec l'itinéraire GPS
+  void _openMapWithRoute(Place place) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MapScreen(place: place),
+      ),
+    );
   }
 
   @override
@@ -116,15 +188,23 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
             Row(
               children: [
                 Icon(
-                  _placeService.isConnectedToBackend ? Icons.cloud_done : Icons.dns_rounded,
+                  _placeService.isConnectedToBackend
+                      ? Icons.cloud_done
+                      : _gpsReady
+                          ? Icons.gps_fixed_rounded
+                          : Icons.dns_rounded,
                   size: 13,
-                  color: _placeService.isConnectedToBackend ? Colors.greenAccent : Colors.orangeAccent,
+                  color: _placeService.isConnectedToBackend
+                      ? Colors.greenAccent
+                      : _gpsReady
+                          ? Colors.lightGreenAccent
+                          : Colors.orangeAccent,
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  _placeService.isConnectedToBackend
-                      ? 'Connecté à Spring Boot'
-                      : 'Mode Données Locales (Mock)',
+                  _userLat != null
+                      ? 'GPS : ${_userLat?.toStringAsFixed(4)}, ${_userLng?.toStringAsFixed(4)}'
+                      : 'Recherche GPS...',
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
                 ),
               ],
@@ -132,7 +212,7 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
           ],
         ),
         actions: [
-          // Bouton Bascule ListView / GridView (Exigence 2 du tableau du prof !)
+          // Bouton Bascule ListView / GridView
           IconButton(
             tooltip: _isGridView ? 'Passer en Liste' : 'Passer en Grille',
             icon: Icon(_isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded),
@@ -145,7 +225,7 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
           IconButton(
             tooltip: 'Rafraîchir',
             icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loadPlaces,
+            onPressed: _initGpsAndLoad,
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.tune_rounded),
@@ -230,7 +310,7 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
             ),
           ),
 
-          // 2. Filtres horizontaux par catégorie (ListView horizontal)
+          // 2. Filtres horizontaux par catégorie
           SizedBox(
             height: 52,
             child: ListView.builder(
@@ -304,14 +384,14 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
             ),
           ),
 
-          // 4. Affichage dynamique : ListView.builder OU GridView.builder (Exigence ListView / GridView)
+          // 4. Affichage dynamique : ListView.builder OU GridView.builder
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _places.isEmpty
                     ? _buildEmptyState()
                     : RefreshIndicator(
-                        onRefresh: _loadPlaces,
+                        onRefresh: _initGpsAndLoad,
                         child: _isGridView
                             // GRIDVIEW
                             ? GridView.builder(
@@ -329,7 +409,7 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
                                     place: place,
                                     isGridMode: true,
                                     onTap: () => _navigateToDetail(place),
-                                    onDirectionsTap: () => _openItineraryDialog(place),
+                                    onDirectionsTap: () => _openMapWithRoute(place),
                                   );
                                 },
                               )
@@ -343,7 +423,7 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
                                     place: place,
                                     isGridMode: false,
                                     onTap: () => _navigateToDetail(place),
-                                    onDirectionsTap: () => _openItineraryDialog(place),
+                                    onDirectionsTap: () => _openMapWithRoute(place),
                                   );
                                 },
                               ),
@@ -405,110 +485,6 @@ class _SearchPlacesScreenState extends State<SearchPlacesScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  // Dialogue d'itinéraire (Module 2 - Fonctionnalité 5.4)
-  void _openItineraryDialog(Place place) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        final walkingMinutes = (place.distance * 12).round();
-        final carMinutes = (place.distance * 3).round() + 2;
-
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              const Icon(Icons.alt_route_rounded, color: Colors.teal),
-              const SizedBox(width: 8),
-              const Text('Itinéraire estimé', style: TextStyle(fontSize: 17)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Destination : ${place.name}',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.teal.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.directions_walk_rounded, color: Colors.teal, size: 20),
-                            SizedBox(width: 6),
-                            Text('À pied'),
-                          ],
-                        ),
-                        Text(
-                          '~$walkingMinutes min (${place.distance} km)',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.directions_car_rounded, color: Colors.teal, size: 20),
-                            SizedBox(width: 6),
-                            Text('En voiture / taxi'),
-                          ],
-                        ),
-                        Text(
-                          '~$carMinutes min (${place.distance} km)',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '📍 Coordonnées GPS : ${place.latitude}, ${place.longitude}',
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Fermer'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.teal,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Navigation vers ${place.name} démarrée !'),
-                    backgroundColor: Colors.teal,
-                  ),
-                );
-              },
-              child: const Text('Démarrer'),
-            ),
-          ],
-        );
-      },
     );
   }
 }

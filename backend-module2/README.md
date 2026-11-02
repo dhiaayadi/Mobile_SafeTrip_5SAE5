@@ -1,33 +1,88 @@
-# SafeTrip Backend - Spring Boot avec SQLite (safetrip.db)
 
-Backend REST API pour l'application SafeTrip (Lieux sûrs, urgences, pharmacies 24/7, avis et évaluations sécurité voyageurs).
+# 🚀 SafeTrip - Backend Module 2 : Exploration & Assistance
+**Node.js (Express) & PostgreSQL**
 
-## Base de données : SQLite (`safetrip.db`)
-- Les données sont stockées dans le fichier local **`safetrip.db`** situé à la racine du projet backend.
-- Vous pouvez ouvrir ce fichier à tout moment sur **[https://sqliteviewer.app](https://sqliteviewer.app)** pour visualiser vos tables et vos données (comme dans le projet de votre collègue).
-- **Vos tables** :
-  - `places` : Tous les lieux (nom, type, coordonnées GPS, adresse, note, horaires, contact, etc.)
-  - `reviews` : Tous les avis et retours de sécurité voyageurs
-- Les tables d'authentification (`users`, `sessions`, etc.) de votre collègue restent entièrement préservées si vous fusionnez le même fichier `safetrip.db`.
+Ce backend propulse le **Module 2 — Exploration & Assistance** de l'application SafeTrip :
+* Gestion des lieux réels en Tunisie (hôtels, restaurants, pharmacies, hôpitaux, commissariats, sites touristiques, commerces).
+* Coordonnées GPS réelles et calcul de distance géodésique (formule de Haversine).
+* Recherche par mot-clé, filtrage par catégorie et par rayon kilométrique.
+* Gestion des avis voyageurs et niveau de sécurité ressenti.
 
 ---
 
-## Comment lancer le projet dans IntelliJ IDEA
-1. Cliquez sur le bouton rouge **Stop 🟥** (pour arrêter l'ancienne session).
-2. Faites un clic droit sur le fichier `pom.xml` > **Maven** > **Reload project** (pour télécharger le driver `sqlite-jdbc`).
-3. Cliquez sur **Run ▶** sur `SafeTripApplication.java`.
-4. Au démarrage, Spring Boot crée automatiquement le fichier **`safetrip.db`** et y insère les 9 lieux et avis.
+## 🛠️ Stack Technique
+
+* **Runtime :** Node.js (v18+)
+* **Framework :** Express.js
+* **Base de données :** PostgreSQL
+* **Pilote PostgreSQL :** `pg` (node-postgres avec pool de connexions)
+* **Port :** `8081`
 
 ---
 
-## Comment visualiser vos données avec SQLite Viewer
-1. Ouvrez votre navigateur sur **[https://sqliteviewer.app](https://sqliteviewer.app)**
-2. Cliquez sur le bouton **"Open File"** en haut à gauche.
-3. Sélectionnez le fichier **`C:\Users\hp\Desktop\safe_trip_backend\safetrip.db`**.
-4. Vous verrez vos tables `places` et `reviews` avec toutes leurs lignes !
+## ⚙️ Configuration (`.env`)
+
+Créez ou modifiez le fichier `.env` dans le dossier `backend-module2/` :
+
+```env
+PORT=8081
+
+# Connexion PostgreSQL (Option 1 : URL complète - idéal Supabase / Neon / Render)
+# DATABASE_URL=postgres://postgres:motdepasse@localhost:5432/safetrip_module2
+
+# Connexion PostgreSQL (Option 2 : Paramètres individuels en local)
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=postgres
+DB_NAME=safetrip_module2
+```
+
+> **Note :** La base `safetrip_module2` doit être créée au préalable dans PostgreSQL :
+> ```sql
+> CREATE DATABASE safetrip_module2;
+> ```
+> Au premier démarrage, le serveur **crée automatiquement les tables `places` et `reviews` et insère les 19 lieux réels de Tunisie**.
 
 ---
 
-## Endpoints REST
-- Base URL : `http://localhost:8080/api/places`
-- Swagger UI : `http://localhost:8080/swagger-ui.html`
+## 🚀 Démarrage
+
+```bash
+# Installation des dépendances
+npm install
+
+# Démarrage en mode production
+npm start
+
+# Ou démarrage avec rechargement automatique (développement)
+npm run dev
+```
+
+---
+
+## 📡 Endpoints de l'API
+
+### 1. Lieux (`/api/places`)
+| Méthode | Route | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/places` | Liste des lieux (options : `?type=hotel&query=tunis&lat=36.8&lng=10.1&radius=15`) |
+| `GET` | `/api/places/:id` | Détails d'un lieu (optionnel : `?lat=...&lng=...` pour calculer la distance) |
+| `GET` | `/api/places/types` | Liste des catégories supportées |
+| `POST` | `/api/places` | Ajouter un nouveau lieu |
+| `PUT` | `/api/places/:id` | Modifier un lieu existant |
+| `DELETE` | `/api/places/:id` | Supprimer un lieu |
+
+### 2. Avis & Sécurité (`/api/places/:id/reviews`)
+| Méthode | Route | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/places/:placeId/reviews` | Liste des avis d'un lieu |
+| `POST` | `/api/places/:placeId/reviews` | Ajouter un avis (recalcule la note moyenne automatiquement) |
+| `GET` | `/api/reviews` | Liste globale de tous les avis |
+
+---
+
+## 📱 Compatibilité Flutter
+Ce backend est 100% compatible avec le frontend Flutter existant sans changer une seule ligne :
+* Sur émulateur Android : `http://10.0.2.2:8081/api/places`
+* Sur Windows / Web : `http://localhost:8081/api/places`
