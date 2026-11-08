@@ -1,0 +1,16 @@
+com\safetrip\exception\ResourceNotFoundException.class
+com\safetrip\repository\PlaceRepository.class
+com\safetrip\service\ReviewService.class
+com\safetrip\config\DataInitializer.class
+com\safetrip\exception\GlobalExceptionHandler.class
+com\safetrip\SafeTripApplication.class
+com\safetrip\config\SQLiteDialect$SQLiteIdentityColumnSupport.class
+com\safetrip\controller\PlaceController.class
+com\safetrip\controller\ReviewController.class
+com\safetrip\repository\ReviewRepository.class
+com\safetrip\model\Review.class
+com\safetrip\config\OpenApiConfig.class
+com\safetrip\config\CorsConfig.class
+com\safetrip\service\PlaceService.class
+com\safetrip\config\SQLiteDialect.class
+com\safetrip\model\Place.class
