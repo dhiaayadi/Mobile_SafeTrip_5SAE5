@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SafeTrip Frontend (Edge)",
+      "cwd": "frontend",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "edge",
+      "program": "frontend/lib/main.dart"
+    },
+    {
+      "name": "SafeTrip Frontend (Chrome)",
+      "cwd": "frontend",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "program": "frontend/lib/main.dart"
+    },
+    {
+      "name": "SafeTrip Frontend (Windows Desktop)",
+      "cwd": "frontend",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "windows",
+      "program": "frontend/lib/main.dart"
+    }
+  ]
+}
