@@ -1,0 +1,19 @@
+{
+  "name": "safetrip-module4",
+  "version": "1.0.0",
+  "description": "SafeTrip Module 4 - Experience & Personalized Services (Node.js Backend)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^18.0.9",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.23.1",
+    "sql.js": "^1.14.2",
+    "uuid": "^9.0.0"
+  }
+}
